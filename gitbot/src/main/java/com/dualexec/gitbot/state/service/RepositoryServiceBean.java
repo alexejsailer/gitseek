@@ -2,7 +2,6 @@ package com.dualexec.gitbot.state.service;
 
 import java.io.*;
 import java.net.URI;
-import java.net.URL;
 import java.nio.file.*;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
@@ -10,6 +9,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
@@ -267,6 +267,7 @@ public class RepositoryServiceBean implements RepositoryService {
         Collection<Commit> values = commits.values();
         return new ArrayList<Commit>(values);
     }
+
 
     private void extractCommit(RevFilter between, Map<String, Commit> commits,
                                org.eclipse.jgit.lib.Repository repository, Git git, Ref branch, String repositoryId) throws AmbiguousObjectException,

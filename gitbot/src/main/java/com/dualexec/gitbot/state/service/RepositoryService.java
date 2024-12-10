@@ -6,6 +6,7 @@ import com.dualexec.gitbot.state.dto.Repository;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 public interface RepositoryService {
 
