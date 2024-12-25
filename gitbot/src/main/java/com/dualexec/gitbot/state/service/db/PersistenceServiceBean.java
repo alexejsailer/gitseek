@@ -1,8 +1,10 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.service.db;
 
+import com.dualexec.gitbot.state.api.services.db.PersistenceService;
 import com.dualexec.gitbot.state.dto.Commit;
-import com.dualexec.gitbot.state.jpa.CommitRepository;
-import com.dualexec.gitbot.state.jpa.CrateDbService;
+import com.dualexec.gitbot.state.api.services.db.CommitRepository;
+import com.dualexec.gitbot.state.api.services.db.CrateDbService;
+import com.dualexec.gitbot.state.service.PersistenceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,16 +22,16 @@ public class PersistenceServiceBean implements PersistenceService {
     private CommitRepository commitRepository;
 
     @Autowired
-    private CrateDbService crateDbService;
+    private CrateDbService crateService;
 
     @Override
     public Map<String, List<Commit>> getCommitsGroupedByDay(String month) {
-        return crateDbService.getCommitsGroupedByDay(month);
+        return crateService.getCommitsGroupedByDay(month);
     }
 
     @Override
     public List<Commit> getAllCommits() {
-        return crateDbService.getAllCommits();
+        return crateService.getAllCommits();
     }
 
 

@@ -1,12 +1,15 @@
 package com.dualexec.gitbot.state.service;
 
 import com.dualexec.gitbot.GitStateRepositories;
+import com.dualexec.gitbot.state.api.services.CommitStreamService;
+import com.dualexec.gitbot.state.api.services.RepositoryService;
 import com.dualexec.gitbot.state.dto.Commit;
-import com.dualexec.gitbot.state.dto.Repository;
 import com.dualexec.gitbot.state.exception.ResourceNotFoundException;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.Path;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -23,11 +26,9 @@ import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 @Service
-public class RepositoryStreamServiceBean implements RepositoryStreamService {
+public class CommitStreamServiceBean implements CommitStreamService {
 
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
-
-    private static final String GIT_REPOSITORY_MARKER = ".git";
 
     @Autowired
     public TokenDifferenceService tokenDifferenceService;
@@ -35,114 +36,94 @@ public class RepositoryStreamServiceBean implements RepositoryStreamService {
     @Autowired
     public GitStateRepositories gitStateRepositories;
 
+    @Autowired
+    public RepositoryService repositoryService;
+
+    /**
+     * Streams only the commit IDs (SHA-1) of a given repository.
+     * This approach uses RevWalk directly to minimize overhead.
+     *
+     * @param repositoryId The ID of the repository
+     * @return A Stream of commit SHA-1 strings
+     */
     @Override
-    public List<Repository> getRepositories() {
-        Path baseRepositoryPath = gitStateRepositories.getBaseRepositoryPath();
-        List<Repository> repositories = new ArrayList<>();
+    public Stream<String> streamCommitIds(String repositoryId) {
+        Path repositoryPath;
         try {
-            Files.walkFileTree(baseRepositoryPath, EnumSet.noneOf(FileVisitOption.class), 3,
-                    new SimpleFileVisitor<Path>() {
+            // Reuse existing method to find the .git folder path
+            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
+            if (repositoryPath != null) {
+                repositoryPath = repositoryPath.resolve(RepositoryServiceBean.GIT_REPOSITORY_MARKER);
+            } else {
+                throw new ResourceNotFoundException(0L, "Repository not found");
+            }
+        } catch (IOException e) {
+            logger.error("Failed to read repository folder for streaming commit IDs.", e);
+            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
+        }
 
-                        @Override
-                        public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
-                            if (Files.isDirectory(dir) && existsGitRepositoryMarker(dir)) {
-                                if (dir.getParent() != null) {
-                                    Repository repository = new Repository(dir.getParent().getFileName().toString(),
-                                            dir.getFileName().toString(), "");
-                                    repositories.add(repository);
-                                } else {
-                                    Repository repository = new Repository(dir.getFileName().toString(), "");
-                                    repositories.add(repository);
-                                }
-                            } else {
+        // Build a JGit repository
+        FileRepositoryBuilder builder = new FileRepositoryBuilder();
+        org.eclipse.jgit.lib.Repository jgitRepository;
+        try {
+            jgitRepository = builder
+                    .setGitDir(repositoryPath.toFile())
+                    .readEnvironment()
+                    .findGitDir()
+                    .build();
+        } catch (IOException e) {
+            logger.error("Error building JGit repository for: {}", repositoryId, e);
+            throw new ResourceNotFoundException(0L, "Failed to load repository.");
+        }
 
-                            }
-                            return super.postVisitDirectory(dir, exc);
+        // Return a stream of commit IDs
+        try {
+            return streamCommitIds(jgitRepository)
+                    // Close both the stream AND the JGit repository when done
+                    .onClose(() -> {
+                        try {
+                            jgitRepository.close();
+                        } catch (Exception ex) {
+                            logger.warn("Failed to close JGit repository: {}", repositoryId, ex);
                         }
                     });
         } catch (IOException e) {
-            logger.error("Failed to list all repositories.", e);
-            throw new ResourceNotFoundException(0L, "repositories not found");
-        }
-        return repositories;
-    }
-
-    @Override
-    public Path getRepositoryPath(String repositoryId) throws IOException {
-        Path baseRepositoryPath = gitStateRepositories.getBaseRepositoryPath();
-        try {
-            try (Stream<Path> list = list(baseRepositoryPath)) {
-                Optional<Path> findFirst = list.filter(dir -> dir.toFile().isDirectory())
-                        .filter(dir -> existsGitRepositoryMarker(dir))
-                        .filter(dir -> dir.getFileName().toString().equals(repositoryId)).findFirst();
-                if (findFirst.isPresent()) {
-                    Path path = findFirst.get();
-                    if (Files.exists(path.resolve(GIT_REPOSITORY_MARKER))) {
-                        return path;
-                    }
-                }
-            }
-
-            try (Stream<Path> list = list(baseRepositoryPath)) {
-                Optional<Path> findFirst = list.filter(dir -> dir.toFile().isDirectory())
-                        .filter(dir -> !existsGitRepositoryMarker(dir))
-                        .filter(dir -> existsRepositoryId(dir, repositoryId)).findFirst();
-                if (findFirst.isPresent()) {
-                    Path path = findFirst.get().resolve(repositoryId);
-                    if (Files.exists(path.resolve(GIT_REPOSITORY_MARKER))) {
-                        return path;
-                    }
-                }
-            }
-        } catch (RuntimeException e) {
-            if (e.getCause() instanceof IOException) {
-                throw (IOException) e.getCause();
-            }
-            throw e;
-        }
-        return null;
-    }
-
-    private boolean existsRepositoryId(Path dir, String repositoryId) {
-        try (Stream<Path> list = list(dir)) {
-            return list.filter(f -> f.getFileName().toString().equals(repositoryId)).findFirst().isPresent();
+            logger.error("Error streaming commit IDs for repository: {}", repositoryId, e);
+            jgitRepository.close();
+            throw new ResourceNotFoundException(0L, "Failed to load commit IDs.");
         }
     }
 
-    private boolean existsGitRepositoryMarker(Path dir) {
-        try (Stream<Path> list = list(dir)) {
-            return list.filter(f -> Files.isDirectory(f))
-                    .anyMatch(f -> f.getFileName().toString().equals(GIT_REPOSITORY_MARKER));
-        }
-    }
+    /**
+     * Internal helper to build a minimal commit ID stream from a JGit repository
+     */
+    private Stream<String> streamCommitIds(org.eclipse.jgit.lib.Repository jgitRepository) throws IOException {
+        RevWalk revWalk = new RevWalk(jgitRepository);
 
-    private Stream<Path> list(Path dir) {
-        try {
-            return Files.list(dir);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        // Resolve HEAD (or another branch ref)
+        ObjectId head = jgitRepository.resolve("HEAD");
+        if (head == null) {
+            revWalk.close();
+            return Stream.empty();
         }
-    }
 
-    @Override
-    public Repository getRepository(String id) {
-        try {
-            if (getRepositoryPath(id) != null) {
-                return new Repository(id, "");
-            }
-            throw new ResourceNotFoundException(0L, "repository not found");
-        } catch (IOException e) {
-            throw new ResourceNotFoundException(0L, "repository not found");
-        }
+        revWalk.markStart(revWalk.parseCommit(head));
+
+        Spliterator<RevCommit> spliterator =
+                Spliterators.spliteratorUnknownSize(revWalk.iterator(), Spliterator.ORDERED);
+
+        return StreamSupport.stream(spliterator, false)
+                .map(RevCommit::getName)  // or .map(c -> c.getId().abbreviate(7).name())
+                .onClose(revWalk::close);
     }
 
     @Override
     public Stream<Commit> streamCommits(String repositoryId) {
         Path repositoryPath;
         try {
-            repositoryPath = getRepositoryPath(repositoryId);
+            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
             if (repositoryPath != null) {
-                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
+                repositoryPath = repositoryPath.resolve(RepositoryServiceBean.GIT_REPOSITORY_MARKER);
             }
         } catch (IOException e) {
             logger.error("Failed to read repository folder for streaming.", e);

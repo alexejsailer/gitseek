@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class CommitStreamClient {
 
+
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
 

@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.api.services;
 
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
@@ -8,13 +8,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-public interface RepositoryStreamService {
+public interface CommitStreamService {
 
-    List<Repository> getRepositories();
-
-    Path getRepositoryPath(String repositoryId) throws IOException;
-
-    Repository getRepository(String id);
+    Stream<String> streamCommitIds(String repositoryId);
 
     Stream<Commit> streamCommits(String repositoryId);
 

@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.jpa;
+package com.dualexec.gitbot.state.api.services.db;
 
 import com.dualexec.gitbot.state.dto.Commit;
 import org.springframework.data.jpa.repository.JpaRepository;

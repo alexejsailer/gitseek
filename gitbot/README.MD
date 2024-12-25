@@ -1,3 +1,5 @@
+CREATE USER gitbot WITH PASSWORD 'crategitbotdb';
+
 GRANT ALL PRIVILEGES ON SCHEMA doc TO gitbot;
 
 -- 2. Create the commits table

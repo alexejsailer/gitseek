@@ -1,11 +1,12 @@
 package com.dualexec.gitbot.state.api;
 
 import com.dualexec.gitbot.CommitStreamClient;
+import com.dualexec.gitbot.state.api.services.RepositoryService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
-import com.dualexec.gitbot.state.service.PersistenceService;
-import com.dualexec.gitbot.state.service.RepositoryService;
-import com.dualexec.gitbot.state.service.RepositoryStreamService;
+import com.dualexec.gitbot.state.api.services.db.PersistenceService;
+import com.dualexec.gitbot.state.api.services.CommitService;
+import com.dualexec.gitbot.state.api.services.CommitStreamService;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,12 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @RestController
@@ -33,18 +29,18 @@ import java.util.stream.Stream;
 public class RepositoryStreamController {
 
     Logger logger = LoggerFactory.getLogger(RepositoryStreamController.class);
-
     @Autowired
-    private RepositoryService repositoryService;
+    public RepositoryService repositoryService;
     @Autowired
-    private RepositoryStreamService repositoryStreamService;
+    private CommitService commitService;
+    @Autowired
+    private CommitStreamService commitStreamService;
     @Autowired
     private PersistenceService persistenceService;
 
 
     @Autowired
     private CommitStreamClient client;
-
 
 
     @RequestMapping(value = "/restream/{repositoryId:.+}", method = RequestMethod.GET)
@@ -75,7 +71,7 @@ public class RepositoryStreamController {
         logger.info(" name: {}, project: {}, url: {}, ", repository.getName(), repository.getProject(),
                 repository.getUrl());
         try {
-            repositoryService.cloneRepository(repository);
+            commitService.cloneRepository(repository);
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.EXPECTATION_FAILED).contentType(MediaType.TEXT_PLAIN)
                     .body("Could not create repository directory.");
@@ -110,7 +106,7 @@ public class RepositoryStreamController {
             jsonGenerator.writeStartArray();
 
             // Stream commits
-            try (Stream<Commit> commitStream = repositoryStreamService.streamCommits(repositoryId)) {
+            try (Stream<Commit> commitStream = commitStreamService.streamCommits(repositoryId)) {
                 JsonGenerator finalJsonGenerator = jsonGenerator;
                 commitStream.forEach(commit -> {
                     try {
@@ -129,14 +125,11 @@ public class RepositoryStreamController {
                     }
                 });
             }
-
             jsonGenerator.writeEndArray();
             jsonGenerator.flush();
-
         } catch (Exception ex) {
             // Log the error
             logger.error("Error during commit streaming for repository: {}", repositoryId, ex);
-
             // Write error directly to the response stream
             if (jsonGenerator != null) {
                 try {
@@ -163,22 +156,22 @@ public class RepositoryStreamController {
 
     @RequestMapping(value = "/repositories/{repositoryId}/commits/{commitId}", method = RequestMethod.GET)
     public @ResponseBody Commit getCommit(@PathVariable String repositoryId, @PathVariable String commitId) {
-        return repositoryService.getCommit(repositoryId, commitId);
+        return commitService.getCommit(repositoryId, commitId);
     }
 
     @RequestMapping(value = "/repositories/{repositoryId}/commits/fetch", method = RequestMethod.GET)
     public @ResponseBody void fetch(@PathVariable String repositoryId) {
-        repositoryService.fetch(repositoryId);
+        commitService.fetch(repositoryId);
     }
 
     @RequestMapping(value = "/repositories/{repositoryId}/commits/latest", method = RequestMethod.GET)
     public @ResponseBody Commit getLatestCommit(@PathVariable String repositoryId) {
-        return repositoryService.getLatestCommit(repositoryId);
+        return commitService.getLatestCommit(repositoryId);
     }
 
     @RequestMapping(value = "/repositories/{repositoryId}/commits/initial", method = RequestMethod.GET)
     public @ResponseBody Commit getInititalCommit(@PathVariable String repositoryId) {
-        return repositoryService.getInitialCommit(repositoryId);
+        return commitService.getInitialCommit(repositoryId);
     }
 
 

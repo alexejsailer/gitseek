@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.api.services.db;
 
 import com.dualexec.gitbot.state.dto.Commit;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +14,8 @@ public interface PersistenceService {
 
     List<Commit> getCommitsByRepositoryId(String repositoryId);
 
-    @Transactional
     void saveCommit(Commit commit);
 
     void saveCommits(List<Commit> commits);
-
 
 }

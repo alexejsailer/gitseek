@@ -1,10 +1,11 @@
 package com.dualexec.gitbot.state.api;
 
+import com.dualexec.gitbot.state.api.services.RepositoryService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
-import com.dualexec.gitbot.state.service.PersistenceService;
-import com.dualexec.gitbot.state.service.RepositoryService;
-import com.dualexec.gitbot.state.service.RepositoryStreamService;
+import com.dualexec.gitbot.state.api.services.db.PersistenceService;
+import com.dualexec.gitbot.state.api.services.CommitService;
+import com.dualexec.gitbot.state.api.services.CommitStreamService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +23,12 @@ import java.util.List;
 public class RepositoryController {
 
 	Logger logger = LoggerFactory.getLogger(RepositoryController.class);
-
 	@Autowired
-	private RepositoryService repositoryService;
+	public RepositoryService repositoryService;
 	@Autowired
-	private RepositoryStreamService repositoryStreamService;
+	private CommitService commitService;
+	@Autowired
+	private CommitStreamService commitStreamService;
 	@Autowired
 	private PersistenceService persistenceService;
 
@@ -47,7 +49,7 @@ public class RepositoryController {
 		logger.info(" name: {}, project: {}, url: {}, ", repository.getName(), repository.getProject(),
 				repository.getUrl());
 		try {
-			repositoryService.cloneRepository(repository);
+			commitService.cloneRepository(repository);
 		} catch (IOException e) {
 			return ResponseEntity.status(HttpStatus.EXPECTATION_FAILED).contentType(MediaType.TEXT_PLAIN)
 					.body("Could not create repository directory.");
@@ -73,11 +75,11 @@ public class RepositoryController {
 
 		List<Commit> commits;
 		if (daysAgo != null) {
-			commits = repositoryService.getCommitsDaysAgo(repositoryId, daysAgo);
+			commits = commitService.getCommitsDaysAgo(repositoryId, daysAgo);
 		} else if (since != null && until != null) {
-			commits = repositoryService.getCommitsFromTo(repositoryId, since, until, fetch);
+			commits = commitService.getCommitsFromTo(repositoryId, since, until, fetch);
 		} else {
-			commits = repositoryService.getCommits(repositoryId);
+			commits = commitService.getCommits(repositoryId);
 		}
 		commits.stream().forEach(a -> {
 			a.add(WebMvcLinkBuilder
@@ -89,22 +91,22 @@ public class RepositoryController {
 
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/{commitId}", method = RequestMethod.GET)
 	public @ResponseBody Commit getCommit(@PathVariable String repositoryId, @PathVariable String commitId) {
-		return repositoryService.getCommit(repositoryId, commitId);
+		return commitService.getCommit(repositoryId, commitId);
 	}
 
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/fetch", method = RequestMethod.GET)
 	public @ResponseBody void fetch(@PathVariable String repositoryId) {
-		repositoryService.fetch(repositoryId);
+		commitService.fetch(repositoryId);
 	}
 
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/latest", method = RequestMethod.GET)
 	public @ResponseBody Commit getLatestCommit(@PathVariable String repositoryId) {
-		return repositoryService.getLatestCommit(repositoryId);
+		return commitService.getLatestCommit(repositoryId);
 	}
 
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/initial", method = RequestMethod.GET)
 	public @ResponseBody Commit getInititalCommit(@PathVariable String repositoryId) {
-		return repositoryService.getInitialCommit(repositoryId);
+		return commitService.getInitialCommit(repositoryId);
 	}
 
 

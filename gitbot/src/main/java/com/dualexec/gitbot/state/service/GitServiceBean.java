@@ -1,5 +1,7 @@
 package com.dualexec.gitbot.state.service;
 
+import com.dualexec.gitbot.state.api.services.CommitService;
+import com.dualexec.gitbot.state.api.services.RepositoryService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.MyCustomAnalyzer;
 import com.dualexec.gitbot.state.exception.ResourceNotFoundException;
@@ -56,12 +58,14 @@ public class GitServiceBean implements GitService {
     private static final char LINE_REMOVED_CHAR_PREFIX = '-';
     private static final String LINE_REMOVED_PREFIX = "-";
 
+    @Autowired
+    public RepositoryService repositoryService;
 
     @Autowired
     public TokenDifferenceService tokenDifferenceService;
 
     @Autowired
-    public RepositoryService repositoryService;
+    public CommitService commitService;
 
     @FunctionalInterface
     public interface ThrowingConsumer<T, E extends Exception> {

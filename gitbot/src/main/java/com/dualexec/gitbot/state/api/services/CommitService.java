@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.api.services;
 
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
@@ -6,17 +6,10 @@ import com.dualexec.gitbot.state.dto.Repository;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 
-public interface RepositoryService {
+public interface CommitService {
 
     void setWatchersFromRemote(Repository repository);
-
-    List<Repository> getRepositories();
-
-    Path getRepositoryPath(String repositoryId) throws IOException;
-
-    Repository getRepository(String repositoryId);
 
     List<Commit> getCommits(String repositoryId);
 

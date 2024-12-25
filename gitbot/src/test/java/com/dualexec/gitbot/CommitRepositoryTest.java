@@ -1,7 +1,7 @@
 package com.dualexec.gitbot;
 
 import com.dualexec.gitbot.state.dto.Commit;
-import com.dualexec.gitbot.state.jpa.CommitRepository;
+import com.dualexec.gitbot.state.api.services.db.CommitRepository;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;

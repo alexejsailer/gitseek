@@ -1,8 +1,8 @@
 package com.dualexec.gitbot.state.api;
 
 import com.dualexec.gitbot.state.dto.Commit;
-import com.dualexec.gitbot.state.service.PersistenceService;
-import com.dualexec.gitbot.state.service.RepositoryService;
+import com.dualexec.gitbot.state.api.services.db.PersistenceService;
+import com.dualexec.gitbot.state.api.services.CommitService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,13 +25,13 @@ public class DatabaseController {
     private PersistenceService persistenceService;
 
     @Autowired
-    private RepositoryService repositoryService;
+    private CommitService commitService;
 
     @GetMapping("/repositories/{repositoryId}/commits/save")
     public ResponseEntity<?> saveCommitsToDB(@PathVariable String repositoryId) {
         try {
             // Fetch commits from the repository
-            List<Commit> commits = repositoryService.getCommits(repositoryId);
+            List<Commit> commits = commitService.getCommits(repositoryId);
             persistenceService.saveCommits(commits);
 
             return ResponseEntity.status(HttpStatus.CREATED).body("Commits saved successfully.");
@@ -79,7 +79,7 @@ public class DatabaseController {
     public ResponseEntity<?> executeCommitToDB(@PathVariable String repositoryId) {
         try {
             // Fetch commits from the repository
-            List<Commit> commits = repositoryService.getCommits(repositoryId);
+            List<Commit> commits = commitService.getCommits(repositoryId);
             persistenceService.saveCommits(commits);
 
             // Query the persisted commits
