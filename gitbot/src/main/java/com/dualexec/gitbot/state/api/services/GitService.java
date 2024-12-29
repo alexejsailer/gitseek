@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.api.services;
 
 import com.dualexec.gitbot.state.dto.Commit;
 

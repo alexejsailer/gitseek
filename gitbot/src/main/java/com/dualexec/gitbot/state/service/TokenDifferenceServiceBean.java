@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.dualexec.gitbot.state.api.services.TokenDifferenceService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Diff;
 import com.dualexec.gitbot.state.dto.MyCustomAnalyzer;

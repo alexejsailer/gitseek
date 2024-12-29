@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.service;
+package com.dualexec.gitbot.state.api.services;
 
 import java.io.IOException;
 import java.io.InputStream;

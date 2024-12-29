@@ -3,6 +3,7 @@ package com.dualexec.gitbot.state.service;
 import com.dualexec.gitbot.GitStateRepositories;
 import com.dualexec.gitbot.state.api.services.CommitStreamService;
 import com.dualexec.gitbot.state.api.services.RepositoryService;
+import com.dualexec.gitbot.state.api.services.TokenDifferenceService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.exception.ResourceNotFoundException;
 import org.eclipse.jgit.api.Git;
@@ -182,6 +183,7 @@ public class CommitStreamServiceBean implements CommitStreamService {
         DateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
         isoFormat.setTimeZone(TimeZone.getTimeZone("Etc/UTC"));
         String isoFormattedDateTime = isoFormat.format(commitDate);
+        commit.setIsoFormattedDateTime(isoFormattedDateTime);
 
         // Populate commit fields
         String hash = rev.getName();
@@ -189,7 +191,6 @@ public class CommitStreamServiceBean implements CommitStreamService {
 
         commit.setTime(commitTimeMillis);
         commit.setFormatedTime(formattedTime);
-        commit.setIsoFormattedDateTime(isoFormattedDateTime);
         commit.setHash(hash);
         commit.setAuthor(rev.getAuthorIdent().getName());
         commit.setMessage(message);

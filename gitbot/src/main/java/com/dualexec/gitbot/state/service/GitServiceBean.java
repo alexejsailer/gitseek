@@ -1,7 +1,9 @@
 package com.dualexec.gitbot.state.service;
 
 import com.dualexec.gitbot.state.api.services.CommitService;
+import com.dualexec.gitbot.state.api.services.GitService;
 import com.dualexec.gitbot.state.api.services.RepositoryService;
+import com.dualexec.gitbot.state.api.services.TokenDifferenceService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.MyCustomAnalyzer;
 import com.dualexec.gitbot.state.exception.ResourceNotFoundException;

@@ -3,6 +3,7 @@ package com.dualexec.gitbot.state.service;
 import com.dualexec.gitbot.GitStateRepositories;
 import com.dualexec.gitbot.state.api.services.CommitService;
 import com.dualexec.gitbot.state.api.services.RepositoryService;
+import com.dualexec.gitbot.state.api.services.TokenDifferenceService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
 import com.dualexec.gitbot.state.exception.ResourceCreationException;
@@ -124,16 +125,7 @@ public class CommitServiceBean implements CommitService {
 
     private List<Commit> getCommits(String repositoryId, RevFilter between, boolean fetch) {
         Map<String, Commit> commits = new HashMap<String, Commit>();
-        Path repositoryPath = null;
-        try {
-            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
-            if (repositoryPath != null) {
-                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
-            }
-        } catch (IOException e) {
-            logger.error("Failed to read repository folder.", e);
-            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
-        }
+        Path repositoryPath = getPath(repositoryId);
         FileRepositoryBuilder builder = new FileRepositoryBuilder();
         try (org.eclipse.jgit.lib.Repository repository = builder.setGitDir(repositoryPath.toFile()).readEnvironment()
                 .findGitDir().build()) {
@@ -196,6 +188,10 @@ public class CommitServiceBean implements CommitService {
                 String message = rev.getFullMessage();
                 Commit commit = new Commit(rev.getCommitTime() * 1000l, formatted, hash, rev.getAuthorIdent().getName(),
                         message, branchName);
+                DateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+                isoFormat.setTimeZone(TimeZone.getTimeZone("Etc/UTC"));
+                String isoFormattedDateTime = isoFormat.format(date);
+                commit.setIsoFormattedDateTime(isoFormattedDateTime);
                 commit.setProjectName(repositoryId);
                 commit.setMessageTokenList(tokenDifferenceService.extractTokensUnique(message).stream()
                         .filter(e -> !e.matches("\\d+")).filter(e -> e.length() > 4).collect(Collectors.toList()));
@@ -298,16 +294,7 @@ public class CommitServiceBean implements CommitService {
 
     @Override
     public Commit getInitialCommit(String repositoryId) {
-        Path repositoryPath = null;
-        try {
-            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
-            if (repositoryPath != null) {
-                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
-            }
-        } catch (IOException e) {
-            logger.error("Failed to read repository folder.", e);
-            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
-        }
+        Path repositoryPath = getPath(repositoryId);
         FileRepositoryBuilder builder = new FileRepositoryBuilder();
         try (org.eclipse.jgit.lib.Repository repository = builder.setGitDir(repositoryPath.toFile()).readEnvironment()
                 .findGitDir().build()) {
@@ -350,6 +337,10 @@ public class CommitServiceBean implements CommitService {
                 String message = oldest.getFullMessage();
                 Commit commit = new Commit(oldest.getCommitTime() * 1000l, formatted, oldest.getName(),
                         oldest.getAuthorIdent().getName(), message, branchName);
+                DateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+                isoFormat.setTimeZone(TimeZone.getTimeZone("Etc/UTC"));
+                String isoFormattedDateTime = isoFormat.format(date);
+                commit.setIsoFormattedDateTime(isoFormattedDateTime);
                 return commit;
             } catch (RevisionSyntaxException | GitAPIException e) {
                 logger.error("Failed to list all commits.", e);
@@ -363,16 +354,7 @@ public class CommitServiceBean implements CommitService {
 
     @Override
     public void fetch(String repositoryId) {
-        Path repositoryPath = null;
-        try {
-            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
-            if (repositoryPath != null) {
-                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
-            }
-        } catch (IOException e) {
-            logger.error("Failed to read repository folder.", e);
-            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
-        }
+        Path repositoryPath = getPath(repositoryId);
         FileRepositoryBuilder builder = new FileRepositoryBuilder();
         try (org.eclipse.jgit.lib.Repository repository = builder.setGitDir(repositoryPath.toFile()).readEnvironment()
                 .findGitDir().build()) {
@@ -396,16 +378,7 @@ public class CommitServiceBean implements CommitService {
 
     @Override
     public Commit getLatestCommit(String repositoryId) {
-        Path repositoryPath = null;
-        try {
-            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
-            if (repositoryPath != null) {
-                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
-            }
-        } catch (IOException e) {
-            logger.error("Failed to read repository folder.", e);
-            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
-        }
+        Path repositoryPath = getPath(repositoryId);
         FileRepositoryBuilder builder = new FileRepositoryBuilder();
         try (org.eclipse.jgit.lib.Repository repository = builder.setGitDir(repositoryPath.toFile()).readEnvironment()
                 .findGitDir().build()) {
@@ -443,6 +416,11 @@ public class CommitServiceBean implements CommitService {
                 String message = latest.getFullMessage();
                 Commit commit = new Commit(latest.getCommitTime() * 1000l, formatted, latest.getName(),
                         latest.getAuthorIdent().getName(), message, branchName);
+
+                DateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+                isoFormat.setTimeZone(TimeZone.getTimeZone("Etc/UTC"));
+                String isoFormattedDateTime = isoFormat.format(date);
+                commit.setIsoFormattedDateTime(isoFormattedDateTime);
                 return commit;
             } catch (RevisionSyntaxException | GitAPIException e) {
                 logger.error("Failed to list all commits.", e);
@@ -452,6 +430,20 @@ public class CommitServiceBean implements CommitService {
             logger.error("Failed to list all commits.", e);
             throw new ResourceNotFoundException(0L, "failed to load commit");
         }
+    }
+
+    private Path getPath(String repositoryId) {
+        Path repositoryPath = null;
+        try {
+            repositoryPath = repositoryService.getRepositoryPath(repositoryId);
+            if (repositoryPath != null) {
+                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
+            }
+        } catch (IOException e) {
+            logger.error("Failed to read repository folder.", e);
+            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
+        }
+        return repositoryPath;
     }
 
 }

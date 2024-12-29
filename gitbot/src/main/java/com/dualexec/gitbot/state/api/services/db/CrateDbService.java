@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface CrateDbService {
+
     Map<String, List<Commit>> getCommitsGroupedByDay(String month);
 
     Map<String, Integer> getCommitsCountGroupedByDay(String month);

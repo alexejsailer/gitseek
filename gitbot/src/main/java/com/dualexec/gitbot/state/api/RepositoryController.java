@@ -89,14 +89,14 @@ public class RepositoryController {
 		return commits;
 	}
 
-	@RequestMapping(value = "/repositories/{repositoryId}/commits/{commitId}", method = RequestMethod.GET)
-	public @ResponseBody Commit getCommit(@PathVariable String repositoryId, @PathVariable String commitId) {
-		return commitService.getCommit(repositoryId, commitId);
-	}
-
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/fetch", method = RequestMethod.GET)
 	public @ResponseBody void fetch(@PathVariable String repositoryId) {
 		commitService.fetch(repositoryId);
+	}
+
+	@RequestMapping(value = "/repositories/{repositoryId}/commits/{commitId}", method = RequestMethod.GET)
+	public @ResponseBody Commit getCommit(@PathVariable String repositoryId, @PathVariable String commitId) {
+		return commitService.getCommit(repositoryId, commitId);
 	}
 
 	@RequestMapping(value = "/repositories/{repositoryId}/commits/latest", method = RequestMethod.GET)

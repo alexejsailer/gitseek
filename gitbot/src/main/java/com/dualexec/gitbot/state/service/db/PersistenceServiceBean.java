@@ -4,7 +4,7 @@ import com.dualexec.gitbot.state.api.services.db.PersistenceService;
 import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.api.services.db.CommitRepository;
 import com.dualexec.gitbot.state.api.services.db.CrateDbService;
-import com.dualexec.gitbot.state.service.PersistenceException;
+import com.dualexec.gitbot.state.api.services.db.PersistenceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
