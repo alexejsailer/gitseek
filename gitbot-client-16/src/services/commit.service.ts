@@ -1,11 +1,11 @@
 // src/app/services/commit.service.ts
 
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { Commit } from '../models/commit.model';
-import { TimeRange } from '../models/time-range.enum';
+import { Commit } from '../app/models/commit.model';
+import { TimeRange } from '../app/models/time-range.enum';
 
 @Injectable({
   providedIn: 'root'
@@ -13,6 +13,19 @@ import { TimeRange } from '../models/time-range.enum';
 export class CommitService {
 
   private apiUrl = 'http://localhost:8080/git-state/api/v1'; // Adjust if different
+
+  // Basic Auth credentials
+  private username = 'admin';
+  private password = 'test';
+
+  // Encoded credentials
+  private authToken: string = btoa(`${this.username}:${this.password}`);
+
+  // HTTP Headers with Authorization
+  private headers = new HttpHeaders({
+    'Authorization': `Basic ${this.authToken}`,
+    'Content-Type': 'application/json' // Adjust if necessary
+  });
 
   constructor(private http: HttpClient) { }
 
@@ -25,7 +38,7 @@ export class CommitService {
   getCommitsForTimeRange(timeRange: TimeRange): Observable<Commit[]> {
     const params = new HttpParams().set('timeRange', timeRange);
 
-    return this.http.get<Commit[]>(`${this.apiUrl}/commits/time-range`, { params })
+    return this.http.get<Commit[]>(`${this.apiUrl}/commits/time-range`, { params, headers: this.headers })
       .pipe(
         catchError(this.handleError)
       );

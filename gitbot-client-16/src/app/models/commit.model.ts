@@ -11,7 +11,7 @@ export interface Commit {
   
     time?: number;
     formatedTime?: string;
-    isoFormattedDateTime?: string;
+    isoFormattedDateTime: string;
   
     author?: string;
     message?: string;

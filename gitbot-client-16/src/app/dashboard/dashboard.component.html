@@ -1,23 +1,28 @@
-<div class="dashboard">
-    <!-- Sidebar Section -->
-    <aside class="sidebar">
-      <h2>Sidebar</h2>
-      <ul>
-        <li><a href="#">Overview</a></li>
-        <li><a href="#">Reports</a></li>
-        <li><a href="#">Settings</a></li>
-      </ul>
-    </aside>
-  
-    <!-- Main Content Section -->
-    <main class="main-content">
-      <header class="header">
-        <h1>Dashboard</h1>
-      </header>
-  
-      <section class="chart-section">
-        <canvas #myChart></canvas>
-      </section>
-    </main>
+<!-- src/app/components/dashboard/dashboard.component.html -->
+
+<div class="dashboard-container">
+  <h2>Commits Dashboard</h2>
+
+  <div class="controls">
+    <label for="timeRange">Select Time Range:</label>
+    <select [formControl]="timeRangeControl" id="timeRange">
+      <option *ngFor="let range of timeRanges" [value]="range">
+        {{ range | formatTimeRange }}
+      </option>
+    </select>
   </div>
-  
+
+  <div *ngIf="noData" class="loading">
+    Loading commits...
+  </div>
+
+  <div *ngIf="errorMessage" class="error">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="noData && !errorMessage" class="no-data">
+    No commits found for the selected time range.
+  </div>
+
+  <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
+</div>
