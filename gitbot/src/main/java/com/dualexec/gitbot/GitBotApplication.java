@@ -11,11 +11,13 @@ import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.io.IOException;
 
 
 @SpringBootApplication
+@EnableScheduling
 @ComponentScan(basePackages = {"com.dualexec"})
 @EnableConfigurationProperties(GitStateRepositories.class)
 public class GitBotApplication {

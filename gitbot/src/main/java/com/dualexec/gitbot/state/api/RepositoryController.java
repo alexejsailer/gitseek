@@ -89,7 +89,7 @@ public class RepositoryController {
 		return commits;
 	}
 
-	@RequestMapping(value = "/repositories/{repositoryId}/commits/fetch", method = RequestMethod.GET)
+	@RequestMapping(value = "/repositories/{repositoryId}/fetch", method = RequestMethod.GET)
 	public @ResponseBody void fetch(@PathVariable String repositoryId) {
 		commitService.fetch(repositoryId);
 	}

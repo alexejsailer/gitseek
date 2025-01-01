@@ -7,8 +7,11 @@ import com.dualexec.gitbot.state.dto.Repository;
 import com.dualexec.gitbot.state.exception.ResourceCreationException;
 import com.dualexec.gitbot.state.exception.ResourceNotFoundException;
 import org.apache.commons.io.FileUtils;
+import org.eclipse.jgit.api.FetchCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.errors.RevisionSyntaxException;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -225,6 +231,81 @@ public class RepositoryServiceBean implements RepositoryService {
         } catch (Exception e) {
             deleteRepository(repository);
         }
+    }
+
+    private Path getPath(String repositoryId) {
+        Path repositoryPath = null;
+        try {
+            repositoryPath = getRepositoryPath(repositoryId);
+            if (repositoryPath != null) {
+                repositoryPath = repositoryPath.resolve(GIT_REPOSITORY_MARKER);
+            }
+        } catch (IOException e) {
+            logger.error("Failed to read repository folder.", e);
+            throw new ResourceNotFoundException(0L, "Failed to read repository folder.");
+        }
+        return repositoryPath;
+    }
+
+
+    @Override
+    public void fetch(String repositoryId) {
+        Path repositoryPath = getPath(repositoryId);
+        FileRepositoryBuilder builder = new FileRepositoryBuilder();
+        try (org.eclipse.jgit.lib.Repository repository = builder.setGitDir(repositoryPath.toFile()).readEnvironment()
+                .findGitDir().build()) {
+            try (Git git = new Git(repository)) {
+                try {
+                    FetchCommand fetch = git.fetch();
+                    fetch.call();
+                } catch (Exception e) {
+                    // do nothing
+                    logger.error("Could not fetch repository " + repositoryId);
+                }
+            } catch (RevisionSyntaxException e) {
+                logger.error("Failed to list all commits.", e);
+                throw new ResourceNotFoundException(0L, "failed to load commit");
+            }
+        } catch (IOException e) {
+            logger.error("Failed to list all commits.", e);
+            throw new ResourceNotFoundException(0L, "failed to load commit");
+        }
+    }
+
+
+    @Override
+    public void fetchAllRepositories() throws IOException {
+        Path baseDir = gitStateRepositories.getBaseRepositoryPath();
+        if (Files.exists(baseDir) && Files.isDirectory(baseDir)) {
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(baseDir)) {
+                for (Path path : stream) {
+                    // Check if folder has a .git directory
+                    if (Files.isDirectory(path) && Files.isDirectory(path.resolve(".git"))) {
+                        fetch(path.getFileName().toString());
+                    }
+                }
+            }
+        }
+    }
+
+
+    @Override
+    public List<String> getAllRepositories() throws IOException {
+        List<String> repoNames = new ArrayList<>();
+        Path baseDir = gitStateRepositories.getBaseRepositoryPath();
+        if (!Files.exists(baseDir) || !Files.isDirectory(baseDir)) {
+            // Base folder doesn't exist or isn't a directory; return empty or handle error
+            return repoNames;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(baseDir)) {
+            for (Path path : stream) {
+                // Check if folder has a .git directory
+                if (Files.isDirectory(path) && Files.isDirectory(path.resolve(".git"))) {
+                    repoNames.add(path.getFileName().toString());
+                }
+            }
+        }
+        return repoNames;
     }
 
 }

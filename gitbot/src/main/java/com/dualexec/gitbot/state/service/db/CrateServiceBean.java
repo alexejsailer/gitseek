@@ -2,6 +2,7 @@ package com.dualexec.gitbot.state.service.db;
 
 import com.dualexec.gitbot.state.api.services.db.CrateDbService;
 import com.dualexec.gitbot.state.dto.Commit;
+import com.dualexec.gitbot.state.dto.TimeRange;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,47 @@ public class CrateServiceBean implements CrateDbService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Override
+    public List<Commit> getCommitsForTimeRange(TimeRange timeRange) {
+        // For safety, we only use an enum-supplied interval (no user input).
+        // e.g., "30 days", "24 hours", etc.
+        String interval = timeRange.getInterval();
+
+        // Example SQL (CrateDB syntax).
+        // The key part is "CURRENT_TIMESTAMP - INTERVAL '<interval>'"
+        String sql = "SELECT hash, author, branch, time, formated_time, iso_formatted_date_time, " +
+                "       lines_added, lines_removed, project_name, stars, url, " +
+                "       diff_added_list, diff_removed_list, message_token_list, " +
+                "       files_added, files_modified, files_deleted " +
+                "FROM doc.commits " +
+                "WHERE iso_formatted_date_time >= CURRENT_TIMESTAMP - INTERVAL '" + interval + "' " +
+                "ORDER BY iso_formatted_date_time DESC";
+
+        return jdbcTemplate.query(sql, new RowMapper<Commit>() {
+            @Override
+            public Commit mapRow(ResultSet rs, int rowNum) throws SQLException {
+                Commit commit = new Commit();
+                commit.setHash(rs.getString("hash"));
+                commit.setAuthor(rs.getString("author"));
+                commit.setBranch(rs.getString("branch"));
+                commit.setTime(rs.getLong("time"));
+                commit.setFormatedTime(rs.getString("formated_time"));
+                commit.setIsoFormattedDateTime(rs.getString("iso_formatted_date_time"));
+//                commit.setLinesAdded(rs.getInt("lines_added"));
+//                commit.setLinesRemoved(rs.getInt("lines_removed"));
+//                commit.setProjectName(rs.getString("project_name"));
+//                commit.setStars(rs.getInt("stars"));
+//                commit.setUrl(rs.getString("url"));
+//                commit.setDiffAddedList(mapList(rs.getArray("diff_added_list")));
+//                commit.setDiffRemovedList(mapList(rs.getArray("diff_removed_list")));
+//                commit.setMessageTokenList(mapList(rs.getArray("message_token_list")));
+//                commit.setFilesAdded(rs.getInt("files_added"));
+//                commit.setFilesModified(rs.getInt("files_modified"));
+//                commit.setFilesDeleted(rs.getInt("files_deleted"));
+                return commit;
+            }
+        });
+    }
 
     @Override public Map<String, List<Commit>> getCommitsGroupedByDay(String month) {
         String sql = "SELECT iso_formatted_date_time, hash, author, branch, time, formated_time, " +

@@ -19,4 +19,10 @@ public interface RepositoryService {
     void deleteRepository(Repository repository) throws IOException;
 
     void cloneRepository(Repository repository) throws IOException;
+
+    void fetch(String repositoryId);
+
+    void fetchAllRepositories() throws IOException;
+
+    List<String> getAllRepositories() throws IOException;
 }

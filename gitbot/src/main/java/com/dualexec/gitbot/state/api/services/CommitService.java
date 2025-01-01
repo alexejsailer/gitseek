@@ -4,7 +4,6 @@ import com.dualexec.gitbot.state.dto.Commit;
 import com.dualexec.gitbot.state.dto.Repository;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 
 public interface CommitService {

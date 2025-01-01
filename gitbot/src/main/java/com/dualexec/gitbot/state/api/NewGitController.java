@@ -1,5 +1,6 @@
 package com.dualexec.gitbot.state.api;
 
+import com.dualexec.gitbot.state.api.dto.FileRequest;
 import com.dualexec.gitbot.state.service.NewGitService;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.springframework.beans.factory.annotation.Autowired;

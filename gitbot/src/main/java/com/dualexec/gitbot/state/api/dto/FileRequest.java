@@ -1,4 +1,4 @@
-package com.dualexec.gitbot.state.api;
+package com.dualexec.gitbot.state.api.dto;
 
 public class FileRequest {
     private String filename;
