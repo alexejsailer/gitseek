@@ -24,5 +24,14 @@
     No commits found for the selected time range.
   </div>
 
+  <!-- Existing chart is myChart, now let's add another for "commit type" -->
+<!-- Existing bar chart ... -->
+
+<!-- New Radar chart container -->
+<div class="chart-container" style="max-width: 600px; margin: 20px auto;">
+  <canvas #commitTypeRadar></canvas>
+</div>
+
+
   <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
 </div>

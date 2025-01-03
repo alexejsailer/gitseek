@@ -6,6 +6,12 @@ import {
   Chart,
   ChartData,
   ChartOptions,
+  DoughnutController,
+  RadarController,
+  PointElement,
+  LineElement,
+  RadialLinearScale,
+  ArcElement,
   BarController,
   BarElement,
   CategoryScale,
@@ -28,6 +34,9 @@ export class DashboardComponent implements AfterViewInit {
   @ViewChild('myChart') private chartRef!: ElementRef<HTMLCanvasElement>;
   private chart!: Chart;
 
+  @ViewChild('commitTypeRadar') private commitTypeRadarRef!: ElementRef<HTMLCanvasElement>;
+  private commitTypeRadarChart!: Chart;
+
   // For selecting time ranges
   timeRangeControl = new FormControl(TimeRange.LAST_30_DAYS);
   timeRanges = Object.values(TimeRange);
@@ -47,12 +56,22 @@ export class DashboardComponent implements AfterViewInit {
       Tooltip,
       Legend
     );
+    Chart.register(
+      RadarController,
+      RadialLinearScale,
+      PointElement,
+      LineElement,
+      Title,
+      Tooltip,
+      Legend
+    );
   }
 
   ngAfterViewInit(): void {
     
     this.cdr.detectChanges();
     this.initChart();
+    this.initRadarChart();
     this.loadCommits();
     // Subscribe to changes in time range selection
     this.timeRangeControl.valueChanges.subscribe(() => {
@@ -116,6 +135,116 @@ export class DashboardComponent implements AfterViewInit {
     });
   }
 
+    /**
+   * NEW: Initialize the "Commit Type" chart as a doughnut
+   */
+    private initRadarChart(): void {
+      const canvas = this.commitTypeRadarRef.nativeElement;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        console.error('Failed to get canvas context for commitTypeRadar.');
+        return;
+      }
+  
+      // Static labels for each commit type
+      const labels = [
+        'Files Added',
+        'Files Modified',
+        'Files Deleted',
+        'Files Renamed',
+        'Files Copied'
+      ];
+  
+      // Initial data with zeros
+      const data: ChartData<'radar'> = {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Commit Types',
+            data: [0, 0, 0, 0, 0],
+            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 2
+          }
+        ]
+      };
+  
+      const options: ChartOptions<'radar'> = {
+        responsive: true,
+        plugins: {
+          title: {
+            display: true,
+            text: 'Commit Types (Radar)'
+          },
+          legend: {
+            position: 'top'
+          }
+        },
+        scales: {
+          r: {
+            angleLines: {
+              display: true
+            },
+            suggestedMin: 0,
+            suggestedMax: 10
+          }
+        }
+      };
+  
+      this.commitTypeRadarChart = new Chart(ctx, {
+        type: 'radar',
+        data: data,
+        options: options
+      });
+    }
+  
+    /**
+     * Called after loading commits, to update the radar dataset
+     */
+    private updateRadarChart(commits: Commit[]): void {
+      if (!this.commitTypeRadarChart) {
+        return;
+      }
+  
+      // Aggregate commit type fields from your Commit model
+      let filesAdded = 0;
+      let filesModified = 0;
+      let filesDeleted = 0;
+      let filesRenamed = 0;
+      let filesCopied = 0;
+  
+      commits.forEach(commit => {
+        filesAdded    += commit.filesAdded    || 0;
+        filesModified += commit.filesModified || 0;
+        filesDeleted  += commit.filesDeleted  || 0;
+        filesRenamed  += commit.filesRenamed  || 0;
+        filesCopied   += commit.filesCopied   || 0;
+      });
+  
+      // Update the single dataset in the radar chart
+      this.commitTypeRadarChart.data.datasets[0].data = [
+        filesAdded,
+        filesModified,
+        filesDeleted,
+        filesRenamed,
+        filesCopied
+      ];
+  
+      // Optionally adjust suggestedMax if the numbers are large
+      const maxVal = Math.max(filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied);
+      if (maxVal > 10) {
+        // Just an example to ensure the scale can show the largest value
+        const radarScale = (this.commitTypeRadarChart!.options!.scales!['r']) as any;
+        if (radarScale) {
+          radarScale.suggestedMax = maxVal + 5;
+        }
+      }
+  
+      this.commitTypeRadarChart.update();
+    }
+
+
+
   /**
    * Fetch commits based on the selected time range and update the chart.
    */
@@ -143,6 +272,7 @@ export class DashboardComponent implements AfterViewInit {
         this.chart.data.labels = commitCounts.map(item => item.day);
         this.chart.data.datasets[0].data = commitCounts.map(item => item.count);
         this.chart.update();
+        this.updateRadarChart(commits);
 
       },
       error: (error: any) => { // Explicitly type 'error'
