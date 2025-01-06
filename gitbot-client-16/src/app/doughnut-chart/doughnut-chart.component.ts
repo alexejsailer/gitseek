@@ -6,7 +6,7 @@ import { ChartOptions, ChartType, TooltipItem, ChartData, ChartTypeRegistry } fr
 @Component({
   selector: 'app-doughnut-chart',
   templateUrl: './doughnut-chart.component.html',
-  styleUrls: ['./doughnut-chart.component.scss']
+  styleUrls: ['./doughnut-chart.component.css']
 })
 export class DoughnutChartComponent implements OnInit, AfterViewInit, OnChanges {
   @ViewChild(BaseChartDirective) chart!: BaseChartDirective;

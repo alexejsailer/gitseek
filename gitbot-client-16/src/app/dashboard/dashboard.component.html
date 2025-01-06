@@ -44,10 +44,9 @@
   <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
 
   <app-doughnut-chart
-  [chartLabels]="doughnutChartLabels"
-  [chartData]="doughnutChartData"
-  [chartColors]="doughnutChartColors"
-  [chartOptions]="doughnutChartOptions">
-</app-doughnut-chart>
+    [chartData]="doughnutChartData"
+    [chartOptions]="doughnutChartOptions"
+    [chartType]="'doughnut'">
+  </app-doughnut-chart>
 
 </div>

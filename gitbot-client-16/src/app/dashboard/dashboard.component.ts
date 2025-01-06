@@ -51,6 +51,29 @@ export class DashboardComponent implements AfterViewInit {
   // Project names
   projectNames: string[] = [];
 
+
+// Inside the DashboardComponent class
+doughnutChartData!: ChartData<'doughnut'>;
+doughnutChartOptions: ChartOptions<'doughnut'> = {
+  responsive: true,
+  cutout: '60%', // Adjust as needed for inner radius
+  plugins: {
+    legend: {
+      display: true,
+      position: 'top',
+    },
+    tooltip: {
+      callbacks: {
+        label: (context) => {
+          const label = context.label || '';
+          const value = context.parsed || 0;
+          return `${label}: ${value} commits`;
+        }
+      }
+    }
+  }
+}; // Strictly 'doughnut'
+
   // Loading and error states
   errorMessage = '';
   noData = false;
@@ -151,6 +174,9 @@ export class DashboardComponent implements AfterViewInit {
     });
   }
 
+
+
+
     /**
    * NEW: Initialize the "Commit Type" chart as a doughnut
    */
@@ -214,6 +240,84 @@ export class DashboardComponent implements AfterViewInit {
       });
     }
   
+/**
+ * Update the doughnut chart data based on the filtered commits.
+ */
+private updateDoughnutChart(commits: Commit[]): void {
+  if (!commits || commits.length === 0) {
+    this.displayNoDataForDoughnut();
+    return;
+  }
+
+  // Aggregate commit types
+  let filesAdded = 0;
+  let filesModified = 0;
+  let filesDeleted = 0;
+  let filesRenamed = 0;
+  let filesCopied = 0;
+
+  commits.forEach(commit => {
+    filesAdded += commit.filesAdded || 0;
+    filesModified += commit.filesModified || 0;
+    filesDeleted += commit.filesDeleted || 0;
+    filesRenamed += commit.filesRenamed || 0;
+    filesCopied += commit.filesCopied || 0;
+  });
+
+  this.doughnutChartData = {
+    labels: ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'],
+    datasets: [
+      {
+        data: [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied],
+        backgroundColor: this.generateDoughnutChartColors(5),
+        hoverBackgroundColor: this.generateDoughnutChartHoverColors(5)
+      }
+    ]
+  };
+}
+
+/**
+ * Handle scenarios where there is no data for the doughnut chart.
+ */
+private displayNoDataForDoughnut(): void {
+  this.doughnutChartData = {
+    labels: ['No Data'],
+    datasets: [
+      {
+        data: [1],
+        backgroundColor: ['#CCCCCC'],
+        hoverBackgroundColor: ['#CCCCCC']
+      }
+    ]
+  };
+  this.doughnutChartOptions.plugins!.legend!.display = false;
+}
+
+  /**
+   * Generate colors for the doughnut chart.
+   */
+  private generateDoughnutChartColors(count: number): string[] {
+    const predefinedColors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+    const colors = [];
+    for (let i = 0; i < count; i++) {
+      colors.push(predefinedColors[i % predefinedColors.length]);
+    }
+    return colors;
+  }
+
+  /**
+   * Generate hover colors for the doughnut chart.
+   */
+  private generateDoughnutChartHoverColors(count: number): string[] {
+    const predefinedHoverColors = ['#FF6384CC', '#36A2EBCC', '#FFCE56CC', '#4BC0C0CC', '#9966FFCC'];
+    const hoverColors = [];
+    for (let i = 0; i < count; i++) {
+      hoverColors.push(predefinedHoverColors[i % predefinedHoverColors.length]);
+    }
+    return hoverColors;
+  }
+
+
     /**
      * Called after loading commits, to update the radar dataset
      */
@@ -291,6 +395,7 @@ export class DashboardComponent implements AfterViewInit {
     // Update charts
     this.updateBarChart(this.filteredCommits);
     this.updateRadarChart(this.filteredCommits);
+    this.updateDoughnutChart(this.filteredCommits);
   }
 
   private updateBarChart(commits: Commit[]): void {
@@ -341,7 +446,8 @@ export class DashboardComponent implements AfterViewInit {
         this.chart.data.datasets[0].data = commitCounts.map(item => item.count);
         this.chart.update();
         this.updateRadarChart(commits);
-
+              // Update doughnut chart
+        this.updateDoughnutChart(this.filteredCommits);
 
 
       },
