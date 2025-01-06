@@ -1,13 +1,24 @@
-<!-- src/app/components/dashboard/dashboard.component.html -->
-
+<!-- dashboard.component.html -->
 <div class="dashboard-container">
   <h2>Commits Dashboard</h2>
 
   <div class="controls">
+    <!-- Time Range -->
     <label for="timeRange">Select Time Range:</label>
     <select [formControl]="timeRangeControl" id="timeRange">
       <option *ngFor="let range of timeRanges" [value]="range">
         {{ range | formatTimeRange }}
+      </option>
+    </select>
+
+    <!-- Project Name Filter -->
+    <label for="projectName">Select Project:</label>
+    <select [formControl]="projectNameControl" id="projectName">
+      <!-- Provide an empty option to allow "All" -->
+      <option value="">All Projects</option>
+      <!-- Unique project names from the commits we fetched -->
+      <option *ngFor="let name of projectNames" [value]="name">
+        {{ name }}
       </option>
     </select>
   </div>
@@ -24,14 +35,19 @@
     No commits found for the selected time range.
   </div>
 
-  <!-- Existing chart is myChart, now let's add another for "commit type" -->
-<!-- Existing bar chart ... -->
+  <!-- Radar / Doughnut Chart Container -->
+  <div class="chart-container" style="max-width: 600px; margin: 20px auto;">
+    <canvas #commitTypeRadar></canvas>
+  </div>
 
-<!-- New Radar chart container -->
-<div class="chart-container" style="max-width: 600px; margin: 20px auto;">
-  <canvas #commitTypeRadar></canvas>
-</div>
-
-
+  <!-- Bar Chart -->
   <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
+
+  <app-doughnut-chart
+  [chartLabels]="doughnutChartLabels"
+  [chartData]="doughnutChartData"
+  [chartColors]="doughnutChartColors"
+  [chartOptions]="doughnutChartOptions">
+</app-doughnut-chart>
+
 </div>

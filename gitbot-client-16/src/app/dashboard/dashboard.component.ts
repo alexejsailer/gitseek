@@ -41,6 +41,16 @@ export class DashboardComponent implements AfterViewInit {
   timeRangeControl = new FormControl(TimeRange.LAST_30_DAYS);
   timeRanges = Object.values(TimeRange);
 
+// New: Project filter
+  projectNameControl = new FormControl('');
+
+  // Lists of commits
+  private allCommits: Commit[] = [];
+  private filteredCommits: Commit[] = [];
+
+  // Project names
+  projectNames: string[] = [];
+
   // Loading and error states
   errorMessage = '';
   noData = false;
@@ -77,6 +87,12 @@ export class DashboardComponent implements AfterViewInit {
     this.timeRangeControl.valueChanges.subscribe(() => {
       this.loadCommits();
     });
+
+    // When the user changes the project name, filter commits locally
+    this.projectNameControl.valueChanges.subscribe((selectedProject) => {
+      this.filterCommitsByProject(selectedProject || '');
+    });
+
   }
 
   private initChart(): void {
@@ -244,6 +260,50 @@ export class DashboardComponent implements AfterViewInit {
     }
 
 
+  /**
+   * Extract unique project names from the array of commits.
+   */
+  private extractProjectNames(commits: Commit[]): string[] {
+    const projectSet = new Set<string>();
+    commits.forEach((commit) => {
+      if (commit.projectName) {
+        projectSet.add(commit.projectName);
+      }
+    });
+    return Array.from(projectSet);
+  }
+
+  /**
+   * Filter commits by selected project (in-memory).
+   * If no project is selected (empty string), show all commits again.
+   */
+  private filterCommitsByProject(selectedProject: string | null): void {
+    if (!selectedProject) {
+      // If user selected empty or "all" option, show all commits
+      this.filteredCommits = this.allCommits;
+    } else {
+      // Filter down to matching project only
+      this.filteredCommits = this.allCommits.filter(
+        (commit) => commit.projectName === selectedProject
+      );
+    }
+
+    // Update charts
+    this.updateBarChart(this.filteredCommits);
+    this.updateRadarChart(this.filteredCommits);
+  }
+
+  private updateBarChart(commits: Commit[]): void {
+    // Aggregate commits by day
+    const commitCounts = this.aggregateCommitsByDay(commits);
+
+    // If using Chart.js:
+    this.chart.data.labels = commitCounts.map((item) => item.day);
+    this.chart.data.datasets[0].data = commitCounts.map((item) => item.count);
+    this.chart.update();
+  }
+
+
 
   /**
    * Fetch commits based on the selected time range and update the chart.
@@ -267,12 +327,22 @@ export class DashboardComponent implements AfterViewInit {
         if (commitCounts.length === 0) {
           this.noData = true;
         }
-        
+        this.allCommits = commits;
+        this.filteredCommits = commits; // Initially show all commits
+
+        // Build a unique list of project names
+        this.projectNames = this.extractProjectNames(commits);
+
+        // Reset the selected project to 'All'
+        this.projectNameControl.setValue('');
+
         // Update chart labels and data
         this.chart.data.labels = commitCounts.map(item => item.day);
         this.chart.data.datasets[0].data = commitCounts.map(item => item.count);
         this.chart.update();
         this.updateRadarChart(commits);
+
+
 
       },
       error: (error: any) => { // Explicitly type 'error'
@@ -303,4 +373,6 @@ export class DashboardComponent implements AfterViewInit {
     const sortedDays = Object.keys(counts).sort();
     return sortedDays.map(day => ({ day, count: counts[day] }));
   }
+
+  
 }

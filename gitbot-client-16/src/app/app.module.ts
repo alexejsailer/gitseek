@@ -4,11 +4,12 @@ import { BrowserModule } from '@angular/platform-browser';
 import { NgModule } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms'; // Import ReactiveFormsModule
 import { HttpClientModule } from '@angular/common/http'; // Import HttpClientModule
-
+import { NgChartsModule } from 'ng2-charts'; // Import NgChartsModule
 import { AppComponent } from './app.component';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { FormatTimeRangePipe } from './pipes/format-time-range.pipe'; // Import the pipe
-import { RouterModule, Routes } from '@angular/router'; // Import RouterModule and Routes
+import { RouterModule, Routes } from '@angular/router';
+import { DoughnutChartComponent } from './doughnut-chart/doughnut-chart.component'; // Import RouterModule and Routes
 
 // Define your application routes
 const appRoutes: Routes = [
@@ -24,11 +25,13 @@ const appRoutes: Routes = [
   declarations: [
     AppComponent,
     DashboardComponent,
-    FormatTimeRangePipe, // Declare the pipe
+    FormatTimeRangePipe,
+    DoughnutChartComponent, // Declare the pipe
     // ... other components
   ],
   imports: [
     BrowserModule,
+    NgChartsModule,
     ReactiveFormsModule, // Add ReactiveFormsModule here
     HttpClientModule,    // Add HttpClientModule if your services use HTTP
     RouterModule.forRoot(appRoutes), // Configure RouterModule with routes
