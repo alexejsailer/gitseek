@@ -1,5 +1,5 @@
 /* src/app/components/dashboard/dashboard.component.css */
-
+/*
 .dashboard-container {
   width: 80%;
   margin: 0 auto;
@@ -24,4 +24,34 @@
   font-size: 18px;
   color: #555;
   margin: 20px 0;
+}
+*/
+
+/* src/app/components/dashboard/dashboard.component.css */
+
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+
+.filter-container,
+.time-range-container {
+  margin: 10px 0;
+}
+
+.error-message {
+  color: red;
+  margin-top: 10px;
+}
+
+.no-data-message {
+  color: gray;
+  margin-top: 10px;
+}
+
+canvas {
+  max-width: 100%;
+  height: auto;
 }

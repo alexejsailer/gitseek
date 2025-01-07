@@ -239,83 +239,119 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
         options: options
       });
     }
-  
-/**
- * Update the doughnut chart data based on the filtered commits.
- */
-private updateDoughnutChart(commits: Commit[]): void {
-  if (!commits || commits.length === 0) {
-    this.displayNoDataForDoughnut();
-    return;
-  }
 
-  // Aggregate commit types
-  let filesAdded = 0;
-  let filesModified = 0;
-  let filesDeleted = 0;
-  let filesRenamed = 0;
-  let filesCopied = 0;
-
-  commits.forEach(commit => {
-    filesAdded += commit.filesAdded || 0;
-    filesModified += commit.filesModified || 0;
-    filesDeleted += commit.filesDeleted || 0;
-    filesRenamed += commit.filesRenamed || 0;
-    filesCopied += commit.filesCopied || 0;
-  });
-
-  this.doughnutChartData = {
-    labels: ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'],
-    datasets: [
-      {
-        data: [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied],
-        backgroundColor: this.generateDoughnutChartColors(5),
-        hoverBackgroundColor: this.generateDoughnutChartHoverColors(5)
-      }
-    ]
-  };
-}
-
-/**
- * Handle scenarios where there is no data for the doughnut chart.
- */
-private displayNoDataForDoughnut(): void {
-  this.doughnutChartData = {
-    labels: ['No Data'],
-    datasets: [
-      {
-        data: [1],
-        backgroundColor: ['#CCCCCC'],
-        hoverBackgroundColor: ['#CCCCCC']
-      }
-    ]
-  };
-  this.doughnutChartOptions.plugins!.legend!.display = false;
-}
-
-  /**
-   * Generate colors for the doughnut chart.
-   */
-  private generateDoughnutChartColors(count: number): string[] {
-    const predefinedColors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
-    const colors = [];
-    for (let i = 0; i < count; i++) {
-      colors.push(predefinedColors[i % predefinedColors.length]);
+    private displayNoDataForDoughnut(): void {
+      this.doughnutChartData = {
+        labels: ['No Data'],
+        datasets: [
+          {
+            data: [1, 0, 0, 0, 0],
+            backgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
+            hoverBackgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
+//            cutout: '60%', // Maintain consistency with the outermost ring
+            borderWidth: 1,
+            borderColor: '#ffffff'
+          }
+        ]
+      };
+      this.doughnutChartOptions.plugins!.legend!.display = false;
     }
-    return colors;
-  }
+    
 
-  /**
-   * Generate hover colors for the doughnut chart.
-   */
-  private generateDoughnutChartHoverColors(count: number): string[] {
-    const predefinedHoverColors = ['#FF6384CC', '#36A2EBCC', '#FFCE56CC', '#4BC0C0CC', '#9966FFCC'];
-    const hoverColors = [];
-    for (let i = 0; i < count; i++) {
-      hoverColors.push(predefinedHoverColors[i % predefinedHoverColors.length]);
+    private updateDoughnutChart(commits: Commit[]): void {
+      if (!commits || commits.length === 0) {
+        this.displayNoDataForDoughnut();
+        return;
+      }
+
+      // Step 1: Aggregate commits by author
+      const authorCommitCounts: { [author: string]: number } = {};
+
+      commits.forEach(commit => {
+        const author = commit.author || 'Unknown';
+        authorCommitCounts[author] = (authorCommitCounts[author] || 0) + 1;
+      });
+
+      // Step 2: Sort authors by commit count descending and select top 3
+      const sortedAuthors = Object.entries(authorCommitCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3); // Get top 3 authors
+
+      if (sortedAuthors.length === 0) {
+        this.displayNoDataForDoughnut();
+        return;
+      }
+
+      // Step 3: Prepare datasets for multi-ring doughnut chart
+      const commitTypes = ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'];
+      
+      const datasets = sortedAuthors.map(([author, count], index) => {
+        // Aggregate commit types for this author
+        const authorCommits = commits.filter(commit => (commit.author || 'Unknown') === author);
+        
+        let filesAdded = 0;
+        let filesModified = 0;
+        let filesDeleted = 0;
+        let filesRenamed = 0;
+        let filesCopied = 0;
+
+        authorCommits.forEach(commit => {
+          filesAdded += commit.filesAdded || 0;
+          filesModified += commit.filesModified || 0;
+          filesDeleted += commit.filesDeleted || 0;
+          filesRenamed += commit.filesRenamed || 0;
+          filesCopied += commit.filesCopied || 0;
+        });
+
+        const data = [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied];
+
+        return {
+          label: author,
+          data: data,
+          backgroundColor: this.generateDoughnutChartColors(commitTypes.length),
+          hoverBackgroundColor: this.generateDoughnutChartHoverColors(commitTypes.length),
+          cutout: `${60 - index * 10}%`, // Outer rings have smaller cutouts
+          borderWidth: 1,
+          borderColor: '#ffffff' // Optional: Add white borders between rings for clarity
+        };
+      });
+
+      this.doughnutChartData = {
+        labels: commitTypes,
+        datasets: datasets
+      };
     }
-    return hoverColors;
-  }
+
+
+/**
+ * Define a fixed color palette for commit types.
+ */
+    private commitTypeColors: string[] = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+
+    /**
+     * Generate colors for the doughnut chart based on commit types.
+     */
+    private generateDoughnutChartColors(count: number): string[] {
+      return this.commitTypeColors.slice(0, count);
+    }
+
+    /**
+     * Generate hover colors for the doughnut chart based on commit types.
+     */
+    private generateDoughnutChartHoverColors(count: number): string[] {
+      return this.commitTypeColors.slice(0, count).map(color => this.hexToRgba(color, 0.7));
+    }
+
+    /**
+     * Utility method to convert HEX to RGBA.
+     */
+    private hexToRgba(hex: string, alpha: number): string {
+      const bigint = parseInt(hex.replace('#', ''), 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
 
 
     /**
