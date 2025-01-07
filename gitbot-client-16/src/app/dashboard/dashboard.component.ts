@@ -1,6 +1,6 @@
 // src/app/components/dashboard/dashboard.component.ts
 
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, OnDestroy } from '@angular/core'; // Added OnDestroy
 import { Component, AfterViewInit, ViewChild, ElementRef } from '@angular/core';
 import {
   Chart,
@@ -24,13 +24,14 @@ import { CommitService } from '../../services/commit.service';
 import { TimeRange } from '../models/time-range.enum';
 import { Commit } from '../models/commit.model';
 import { FormControl } from '@angular/forms';
+import { Subscription } from 'rxjs'; // Import Subscription
 
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css'],
 })
-export class DashboardComponent implements AfterViewInit {
+export class DashboardComponent implements AfterViewInit, OnDestroy { // Implement OnDestroy
   @ViewChild('myChart') private chartRef!: ElementRef<HTMLCanvasElement>;
   private chart!: Chart;
 
@@ -41,7 +42,7 @@ export class DashboardComponent implements AfterViewInit {
   timeRangeControl = new FormControl(TimeRange.LAST_30_DAYS);
   timeRanges = Object.values(TimeRange);
 
-// New: Project filter
+  // Project filter
   projectNameControl = new FormControl('');
 
   // Lists of commits
@@ -51,32 +52,74 @@ export class DashboardComponent implements AfterViewInit {
   // Project names
   projectNames: string[] = [];
 
-
-// Inside the DashboardComponent class
-doughnutChartData!: ChartData<'doughnut'>;
-doughnutChartOptions: ChartOptions<'doughnut'> = {
-  responsive: true,
-  cutout: '60%', // Adjust as needed for inner radius
-  plugins: {
-    legend: {
-      display: true,
-      position: 'top',
+  // Doughnut Chart Data and Options
+  doughnutChartData!: ChartData<'doughnut'>;
+  doughnutChartOptions: ChartOptions<'doughnut'> = {
+    responsive: true,
+    cutout: '60%', // Adjust as needed for inner radius
+    plugins: {
+      legend: {
+        display: true,
+        position: 'top',
+      },
+      tooltip: {
+        callbacks: {
+          label: (context) => {
+            const label = context.label || '';
+            const value = context.parsed || 0;
+            return `${label}: ${value} commits`;
+          },
+        },
+      },
     },
-    tooltip: {
-      callbacks: {
-        label: (context) => {
-          const label = context.label || '';
-          const value = context.parsed || 0;
-          return `${label}: ${value} commits`;
-        }
-      }
-    }
-  }
-}; // Strictly 'doughnut'
+  }; // Strictly 'doughnut'
+
+  // Bar Chart Options for Stacked Bar Chart
+  barChartOptions: ChartOptions<'bar'> = {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'top',
+      },
+      tooltip: {
+        callbacks: {
+          label: (context) => {
+            const label = context.dataset.label || '';
+            const value = context.parsed.y || 0;
+            return `${label}: ${value} commits`;
+          },
+        },
+      },
+      title: {
+        display: true,
+        text: 'Commits Over Time by Author',
+      },
+    },
+    scales: {
+      x: {
+        stacked: true, // Enable stacking on the x-axis
+        title: {
+          display: true,
+          text: 'Date',
+        },
+      },
+      y: {
+        stacked: true, // Enable stacking on the y-axis
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Number of Commits',
+        },
+      },
+    },
+  };
 
   // Loading and error states
   errorMessage = '';
   noData = false;
+
+  // Subscriptions
+  private subscriptions: Subscription = new Subscription(); // Manage subscriptions
 
   constructor(private commitService: CommitService, private cdr: ChangeDetectorRef) { // Ensure CommitService is injected
     // **Register Chart.js Components Manually**
@@ -101,21 +144,29 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
   }
 
   ngAfterViewInit(): void {
-    
     this.cdr.detectChanges();
     this.initChart();
     this.initRadarChart();
     this.loadCommits();
+
     // Subscribe to changes in time range selection
-    this.timeRangeControl.valueChanges.subscribe(() => {
-      this.loadCommits();
-    });
+    this.subscriptions.add(
+      this.timeRangeControl.valueChanges.subscribe(() => {
+        this.loadCommits();
+      })
+    );
 
     // When the user changes the project name, filter commits locally
-    this.projectNameControl.valueChanges.subscribe((selectedProject) => {
-      this.filterCommitsByProject(selectedProject || '');
-    });
+    this.subscriptions.add(
+      this.projectNameControl.valueChanges.subscribe((selectedProject) => {
+        this.filterCommitsByProject(selectedProject || '');
+      })
+    );
+  }
 
+  ngOnDestroy(): void {
+    // Unsubscribe to prevent memory leaks
+    this.subscriptions.unsubscribe();
   }
 
   private initChart(): void {
@@ -128,277 +179,222 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
 
     const data: ChartData<'bar'> = {
       labels: [], // Will be populated dynamically
-      datasets: [
-        {
-          label: 'Number of Commits',
-          data: [],
-          backgroundColor: 'rgba(75, 192, 192, 0.2)',
-          borderColor: 'rgba(75, 192, 192, 1)',
-          borderWidth: 1,
-        },
-      ],
-    };
-
-    const options: ChartOptions<'bar'> = {
-      responsive: true,
-      plugins: {
-        legend: {
-          position: 'top',
-        },
-        title: {
-          display: true,
-          text: 'Commits Over Time',
-        },
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          title: {
-            display: true,
-            text: 'Number of Commits',
-          },
-        },
-        x: {
-          title: {
-            display: true,
-            text: 'Date',
-          },
-        },
-      },
+      datasets: [], // Initialize as empty for stacked bar chart
     };
 
     this.chart = new Chart(ctx, {
       type: 'bar',
       data: data,
-      options: options,
+      options: this.barChartOptions,
     });
   }
 
-
-
-
-    /**
-   * NEW: Initialize the "Commit Type" chart as a doughnut
+  /**
+   * Initialize the "Commit Type" Radar Chart
    */
-    private initRadarChart(): void {
-      const canvas = this.commitTypeRadarRef.nativeElement;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        console.error('Failed to get canvas context for commitTypeRadar.');
-        return;
-      }
-  
-      // Static labels for each commit type
-      const labels = [
-        'Files Added',
-        'Files Modified',
-        'Files Deleted',
-        'Files Renamed',
-        'Files Copied'
-      ];
-  
-      // Initial data with zeros
-      const data: ChartData<'radar'> = {
-        labels: labels,
-        datasets: [
-          {
-            label: 'Commit Types',
-            data: [0, 0, 0, 0, 0],
-            backgroundColor: 'rgba(54, 162, 235, 0.2)',
-            borderColor: 'rgba(54, 162, 235, 1)',
-            borderWidth: 2
-          }
-        ]
-      };
-  
-      const options: ChartOptions<'radar'> = {
-        responsive: true,
-        plugins: {
-          title: {
-            display: true,
-            text: 'Commit Types (Radar)'
-          },
-          legend: {
-            position: 'top'
-          }
-        },
-        scales: {
-          r: {
-            angleLines: {
-              display: true
-            },
-            suggestedMin: 0,
-            suggestedMax: 10
-          }
+  private initRadarChart(): void {
+    const canvas = this.commitTypeRadarRef.nativeElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      console.error('Failed to get canvas context for commitTypeRadar.');
+      return;
+    }
+
+    // Static labels for each commit type
+    const labels = [
+      'Files Added',
+      'Files Modified',
+      'Files Deleted',
+      'Files Renamed',
+      'Files Copied'
+    ];
+
+    // Initial data with zeros
+    const data: ChartData<'radar'> = {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Commit Types',
+          data: [0, 0, 0, 0, 0],
+          backgroundColor: 'rgba(54, 162, 235, 0.2)',
+          borderColor: 'rgba(54, 162, 235, 1)',
+          borderWidth: 2
         }
-      };
-  
-      this.commitTypeRadarChart = new Chart(ctx, {
-        type: 'radar',
-        data: data,
-        options: options
-      });
-    }
+      ]
+    };
 
-    private displayNoDataForDoughnut(): void {
-      this.doughnutChartData = {
-        labels: ['No Data'],
-        datasets: [
-          {
-            data: [1, 0, 0, 0, 0],
-            backgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
-            hoverBackgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
-//            cutout: '60%', // Maintain consistency with the outermost ring
-            borderWidth: 1,
-            borderColor: '#ffffff'
-          }
-        ]
-      };
-      this.doughnutChartOptions.plugins!.legend!.display = false;
-    }
-    
-
-    private updateDoughnutChart(commits: Commit[]): void {
-      if (!commits || commits.length === 0) {
-        this.displayNoDataForDoughnut();
-        return;
+    const options: ChartOptions<'radar'> = {
+      responsive: true,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Commit Types (Radar)'
+        },
+        legend: {
+          position: 'top'
+        }
+      },
+      scales: {
+        r: {
+          angleLines: {
+            display: true
+          },
+          suggestedMin: 0,
+          suggestedMax: 10
+        }
       }
+    };
 
-      // Step 1: Aggregate commits by author
-      const authorCommitCounts: { [author: string]: number } = {};
+    this.commitTypeRadarChart = new Chart(ctx, {
+      type: 'radar',
+      data: data,
+      options: options
+    });
+  }
 
-      commits.forEach(commit => {
-        const author = commit.author || 'Unknown';
-        authorCommitCounts[author] = (authorCommitCounts[author] || 0) + 1;
-      });
-
-      // Step 2: Sort authors by commit count descending and select top 3
-      const sortedAuthors = Object.entries(authorCommitCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3); // Get top 3 authors
-
-      if (sortedAuthors.length === 0) {
-        this.displayNoDataForDoughnut();
-        return;
-      }
-
-      // Step 3: Prepare datasets for multi-ring doughnut chart
-      const commitTypes = ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'];
-      
-      const datasets = sortedAuthors.map(([author, count], index) => {
-        // Aggregate commit types for this author
-        const authorCommits = commits.filter(commit => (commit.author || 'Unknown') === author);
-        
-        let filesAdded = 0;
-        let filesModified = 0;
-        let filesDeleted = 0;
-        let filesRenamed = 0;
-        let filesCopied = 0;
-
-        authorCommits.forEach(commit => {
-          filesAdded += commit.filesAdded || 0;
-          filesModified += commit.filesModified || 0;
-          filesDeleted += commit.filesDeleted || 0;
-          filesRenamed += commit.filesRenamed || 0;
-          filesCopied += commit.filesCopied || 0;
-        });
-
-        const data = [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied];
-
-        return {
-          label: author,
-          data: data,
-          backgroundColor: this.generateDoughnutChartColors(commitTypes.length),
-          hoverBackgroundColor: this.generateDoughnutChartHoverColors(commitTypes.length),
-          cutout: `${60 - index * 10}%`, // Outer rings have smaller cutouts
+  private displayNoDataForDoughnut(): void {
+    this.doughnutChartData = {
+      labels: ['No Data'],
+      datasets: [
+        {
+          data: [1, 0, 0, 0, 0],
+          backgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
+          hoverBackgroundColor: ['#CCCCCC', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'],
           borderWidth: 1,
-          borderColor: '#ffffff' // Optional: Add white borders between rings for clarity
-        };
-      });
+          borderColor: '#ffffff'
+        }
+      ]
+    };
+    this.doughnutChartOptions.plugins!.legend!.display = false;
+  }
 
-      this.doughnutChartData = {
-        labels: commitTypes,
-        datasets: datasets
-      };
+  private updateDoughnutChart(commits: Commit[]): void {
+    if (!commits || commits.length === 0) {
+      this.displayNoDataForDoughnut();
+      return;
     }
 
+    // Step 1: Aggregate commits by author
+    const authorCommitCounts: { [author: string]: number } = {};
 
-/**
- * Define a fixed color palette for commit types.
- */
-    private commitTypeColors: string[] = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+    commits.forEach(commit => {
+      const author = commit.author || 'Unknown';
+      authorCommitCounts[author] = (authorCommitCounts[author] || 0) + 1;
+    });
 
-    /**
-     * Generate colors for the doughnut chart based on commit types.
-     */
-    private generateDoughnutChartColors(count: number): string[] {
-      return this.commitTypeColors.slice(0, count);
+    // Step 2: Sort authors by commit count descending and select top 3
+    const sortedAuthors = Object.entries(authorCommitCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3); // Get top 3 authors
+
+    if (sortedAuthors.length === 0) {
+      this.displayNoDataForDoughnut();
+      return;
     }
 
-    /**
-     * Generate hover colors for the doughnut chart based on commit types.
-     */
-    private generateDoughnutChartHoverColors(count: number): string[] {
-      return this.commitTypeColors.slice(0, count).map(color => this.hexToRgba(color, 0.7));
-    }
-
-    /**
-     * Utility method to convert HEX to RGBA.
-     */
-    private hexToRgba(hex: string, alpha: number): string {
-      const bigint = parseInt(hex.replace('#', ''), 16);
-      const r = (bigint >> 16) & 255;
-      const g = (bigint >> 8) & 255;
-      const b = bigint & 255;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-
-
-    /**
-     * Called after loading commits, to update the radar dataset
-     */
-    private updateRadarChart(commits: Commit[]): void {
-      if (!this.commitTypeRadarChart) {
-        return;
-      }
-  
-      // Aggregate commit type fields from your Commit model
+    // Step 3: Prepare datasets for multi-ring doughnut chart
+    const commitTypes = ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'];
+    
+    const datasets = sortedAuthors.map(([author, count], index) => {
+      // Aggregate commit types for this author
+      const authorCommits = commits.filter(commit => (commit.author || 'Unknown') === author);
+      
       let filesAdded = 0;
       let filesModified = 0;
       let filesDeleted = 0;
       let filesRenamed = 0;
       let filesCopied = 0;
-  
-      commits.forEach(commit => {
-        filesAdded    += commit.filesAdded    || 0;
+
+      authorCommits.forEach(commit => {
+        filesAdded += commit.filesAdded || 0;
         filesModified += commit.filesModified || 0;
-        filesDeleted  += commit.filesDeleted  || 0;
-        filesRenamed  += commit.filesRenamed  || 0;
-        filesCopied   += commit.filesCopied   || 0;
+        filesDeleted += commit.filesDeleted || 0;
+        filesRenamed += commit.filesRenamed || 0;
+        filesCopied += commit.filesCopied || 0;
       });
-  
-      // Update the single dataset in the radar chart
-      this.commitTypeRadarChart.data.datasets[0].data = [
-        filesAdded,
-        filesModified,
-        filesDeleted,
-        filesRenamed,
-        filesCopied
-      ];
-  
-      // Optionally adjust suggestedMax if the numbers are large
-      const maxVal = Math.max(filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied);
-      if (maxVal > 10) {
-        // Just an example to ensure the scale can show the largest value
-        const radarScale = (this.commitTypeRadarChart!.options!.scales!['r']) as any;
-        if (radarScale) {
-          radarScale.suggestedMax = maxVal + 5;
-        }
-      }
-  
-      this.commitTypeRadarChart.update();
+
+      const data = [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied];
+
+      return {
+        label: author,
+        data: data,
+        backgroundColor: this.generateDoughnutChartColors(commitTypes.length),
+        hoverBackgroundColor: this.generateDoughnutChartHoverColors(commitTypes.length),
+        cutout: `${60 - index * 10}%`, // Outer rings have smaller cutouts
+        borderWidth: 1,
+        borderColor: '#ffffff' // Optional: Add white borders between rings for clarity
+      };
+    });
+
+    this.doughnutChartData = {
+      labels: commitTypes,
+      datasets: datasets
+    };
+  }
+
+  /**
+   * Define a fixed color palette for commit types.
+   */
+  private commitTypeColors: string[] = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+
+  /**
+   * Generate colors for the doughnut chart based on commit types.
+   */
+  private generateDoughnutChartColors(count: number): string[] {
+    return this.commitTypeColors.slice(0, count);
+  }
+
+  /**
+   * Generate hover colors for the doughnut chart based on commit types.
+   */
+  private generateDoughnutChartHoverColors(count: number): string[] {
+    return this.commitTypeColors.slice(0, count).map(color => this.hexToRgba(color, 0.7));
+  }
+
+  /**
+   * Called after loading commits, to update the radar dataset
+   */
+  private updateRadarChart(commits: Commit[]): void {
+    if (!this.commitTypeRadarChart) {
+      return;
     }
 
+    // Aggregate commit type fields from your Commit model
+    let filesAdded = 0;
+    let filesModified = 0;
+    let filesDeleted = 0;
+    let filesRenamed = 0;
+    let filesCopied = 0;
+
+    commits.forEach(commit => {
+      filesAdded    += commit.filesAdded    || 0;
+      filesModified += commit.filesModified || 0;
+      filesDeleted  += commit.filesDeleted  || 0;
+      filesRenamed  += commit.filesRenamed  || 0;
+      filesCopied   += commit.filesCopied   || 0;
+    });
+
+    // Update the single dataset in the radar chart
+    this.commitTypeRadarChart.data.datasets[0].data = [
+      filesAdded,
+      filesModified,
+      filesDeleted,
+      filesRenamed,
+      filesCopied
+    ];
+
+    // Optionally adjust suggestedMax if the numbers are large
+    const maxVal = Math.max(filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied);
+    if (maxVal > 10) {
+      // Just an example to ensure the scale can show the largest value
+      const radarScale = (this.commitTypeRadarChart!.options!.scales!['r'] as any);
+      if (radarScale) {
+        radarScale.suggestedMax = maxVal + 5;
+      }
+    }
+
+    this.commitTypeRadarChart.update();
+  }
 
   /**
    * Extract unique project names from the array of commits.
@@ -435,19 +431,108 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
   }
 
   private updateBarChart(commits: Commit[]): void {
-    // Aggregate commits by day
-    const commitCounts = this.aggregateCommitsByDay(commits);
+    // Step 1: Aggregate commits by day and author
+    const { labels, datasets } = this.aggregateCommitsByDayAndAuthor(commits);
 
-    // If using Chart.js:
-    this.chart.data.labels = commitCounts.map((item) => item.day);
-    this.chart.data.datasets[0].data = commitCounts.map((item) => item.count);
+    // Update chart labels
+    this.chart.data.labels = labels;
+
+    // Update chart datasets
+    this.chart.data.datasets = datasets;
+
+    // Update the chart to reflect changes
     this.chart.update();
   }
 
+  /**
+   * Aggregates commits by day and author for the stacked bar chart.
+   *
+   * @param commits The list of commits fetched from the backend.
+   * @returns An object containing labels (days) and datasets (authors with commit counts).
+   */
+  private aggregateCommitsByDayAndAuthor(commits: Commit[]): { labels: string[]; datasets: any[] } {
+    const commitMap: { [day: string]: { [author: string]: number } } = {};
 
+    // Collect unique authors
+    const authorsSet = new Set<string>();
+    commits.forEach((commit) => {
+      const author = commit.author || 'Unknown';
+      authorsSet.add(author);
+    });
+    const authors = Array.from(authorsSet);
+
+    // Aggregate commits by day and author
+    commits.forEach((commit) => {
+      const day = commit.isoFormattedDateTime?.substring(0, 10) || 'Unknown Day'; // 'yyyy-MM-dd'
+      const author = commit.author || 'Unknown';
+
+      if (!commitMap[day]) {
+        commitMap[day] = {};
+      }
+      if (!commitMap[day][author]) {
+        commitMap[day][author] = 0;
+      }
+      commitMap[day][author]++;
+    });
+
+    // Sort the days in ascending order
+    const sortedDays = Object.keys(commitMap).sort();
+
+    // Prepare datasets
+    const datasets = authors.map((author, index) => ({
+      label: author,
+      data: sortedDays.map((day) => commitMap[day][author] || 0),
+      backgroundColor: this.getBarColor(index),
+      borderColor: this.getBarHoverColor(index),
+      borderWidth: 1,
+    }));
+
+    return {
+      labels: sortedDays,
+      datasets: datasets,
+    };
+  }
 
   /**
-   * Fetch commits based on the selected time range and update the chart.
+   * Generate consistent colors for each author in the bar chart.
+   *
+   * @param index The index of the author.
+   * @returns A color string in RGBA format.
+   */
+  private getBarColor(index: number): string {
+    const colors: string[] = [
+      'rgba(255, 99, 132, 0.6)',   // Red
+      'rgba(54, 162, 235, 0.6)',   // Blue
+      'rgba(255, 206, 86, 0.6)',   // Yellow
+      'rgba(75, 192, 192, 0.6)',   // Green
+      'rgba(153, 102, 255, 0.6)',  // Purple
+      'rgba(255, 159, 64, 0.6)',   // Orange
+      // Add more colors as needed
+    ];
+    return colors[index % colors.length];
+  }
+
+  /**
+   * Generate hover colors for each author in the bar chart.
+   *
+   * @param index The index of the author.
+   * @returns A color string in RGBA format.
+   */
+  private getBarHoverColor(index: number): string {
+    const hoverColors: string[] = [
+      'rgba(255, 99, 132, 0.8)',   // Red
+      'rgba(54, 162, 235, 0.8)',   // Blue
+      'rgba(255, 206, 86, 0.8)',   // Yellow
+      'rgba(75, 192, 192, 0.8)',   // Green
+      'rgba(153, 102, 255, 0.8)',  // Purple
+      'rgba(255, 159, 64, 0.8)',   // Orange
+      // Add more hover colors as needed
+    ];
+    return hoverColors[index % hoverColors.length];
+  }
+
+  /**
+   * Fetch commits based on the selected time range and update the charts.
    */
   private loadCommits(): void {
     const selectedTimeRange: TimeRange | null = this.timeRangeControl.value;
@@ -462,12 +547,11 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
 
     this.commitService.getCommitsForTimeRange(selectedTimeRange).subscribe({
       next: (commits: Commit[]) => {
-        // Process commits to aggregate by day or other criteria
-        const commitCounts = this.aggregateCommitsByDay(commits);
-
-        if (commitCounts.length === 0) {
+        // Check if there are commits
+        if (commits.length === 0) {
           this.noData = true;
         }
+
         this.allCommits = commits;
         this.filteredCommits = commits; // Initially show all commits
 
@@ -477,15 +561,10 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
         // Reset the selected project to 'All'
         this.projectNameControl.setValue('');
 
-        // Update chart labels and data
-        this.chart.data.labels = commitCounts.map(item => item.day);
-        this.chart.data.datasets[0].data = commitCounts.map(item => item.count);
-        this.chart.update();
-        this.updateRadarChart(commits);
-              // Update doughnut chart
+        // Update charts
+        this.updateBarChart(this.filteredCommits);
+        this.updateRadarChart(this.filteredCommits);
         this.updateDoughnutChart(this.filteredCommits);
-
-
       },
       error: (error: any) => { // Explicitly type 'error'
         console.error('Error fetching commits:', error);
@@ -516,5 +595,14 @@ doughnutChartOptions: ChartOptions<'doughnut'> = {
     return sortedDays.map(day => ({ day, count: counts[day] }));
   }
 
-  
+  /**
+   * Utility method to convert HEX to RGBA.
+   */
+  private hexToRgba(hex: string, alpha: number): string {
+    const bigint = parseInt(hex.replace('#', ''), 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
 }
