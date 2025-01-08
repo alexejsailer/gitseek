@@ -38,6 +38,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
   @ViewChild('commitTypeRadar') private commitTypeRadarRef!: ElementRef<HTMLCanvasElement>;
   private commitTypeRadarChart!: Chart;
 
+  // New Chart Reference for Top 3 Committers
+  @ViewChild('topCommittersChart') private topCommittersChartRef!: ElementRef<HTMLCanvasElement>;
+  private topCommittersChart!: Chart; // New Chart instance
+
   // For selecting time ranges
   timeRangeControl = new FormControl(TimeRange.LAST_30_DAYS);
   timeRanges = Object.values(TimeRange);
@@ -114,6 +118,46 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
     },
   };
 
+  // New: Bar Chart Data and Options for Top 3 Committers
+  topCommittersChartData!: ChartData<'bar'>;
+  topCommittersChartOptions: ChartOptions<'bar'> = {
+    responsive: true,
+    plugins: {
+      legend: {
+        display: false, // No legend needed for top committers
+      },
+      tooltip: {
+        callbacks: {
+          label: (context) => {
+            const label = context.label || '';
+            const value = context.parsed.y || 0;
+            return `${label}: ${value} commits`;
+          },
+        },
+      },
+      title: {
+        display: true,
+        text: 'Top 3 Committers',
+      },
+    },
+    scales: {
+      x: {
+        title: {
+          display: true,
+          text: 'Author',
+        },
+      },
+      y: {
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Number of Commits',
+        },
+      },
+    },
+  };
+
+
   // Loading and error states
   errorMessage = '';
   noData = false;
@@ -147,7 +191,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
     this.cdr.detectChanges();
     this.initChart();
     this.initRadarChart();
+    this.initTopCommittersChart();
     this.loadCommits();
+    
 
     // Subscribe to changes in time range selection
     this.subscriptions.add(
@@ -251,6 +297,39 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
       options: options
     });
   }
+
+
+/**
+ * Initialize the Top 3 Committers Bar Chart
+ */
+  private initTopCommittersChart(): void {
+    const canvas = this.topCommittersChartRef.nativeElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      console.error('Failed to get canvas context for topCommittersChart.');
+      return;
+    }
+
+    const data: ChartData<'bar'> = {
+      labels: [], // Will be populated dynamically
+      datasets: [
+        {
+          label: 'Number of Commits',
+          data: [],
+          backgroundColor: 'rgba(255, 159, 64, 0.6)', // Orange
+          borderColor: 'rgba(255, 159, 64, 1)',
+          borderWidth: 1,
+        },
+      ],
+    };
+
+    this.topCommittersChart = new Chart(ctx, {
+      type: 'bar',
+      data: data,
+      options: this.topCommittersChartOptions,
+    });
+  }
+
 
   private displayNoDataForDoughnut(): void {
     this.doughnutChartData = {
@@ -410,6 +489,41 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
   }
 
   /**
+   * Update the Top 3 Committers Bar Chart with commit data
+   */
+  private updateTopCommittersChart(commits: Commit[]): void {
+    // Step 1: Aggregate commits by author
+    const authorCommitCounts: { [author: string]: number } = {};
+
+    commits.forEach(commit => {
+      const author = commit.author || 'Unknown';
+      authorCommitCounts[author] = (authorCommitCounts[author] || 0) + 1;
+    });
+
+    // Step 2: Sort authors by commit count descending and select top 3
+    const sortedAuthors = Object.entries(authorCommitCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3); // Get top 3 authors
+
+    if (sortedAuthors.length === 0) {
+      // Handle no data scenario if needed
+      this.topCommittersChart.data.labels = ['No Data'];
+      this.topCommittersChart.data.datasets[0].data = [0];
+      this.topCommittersChart.update();
+      return;
+    }
+
+    // Step 3: Prepare data for the top committers bar chart
+    const labels = sortedAuthors.map(([author, _]) => author);
+    const data = sortedAuthors.map(([_, count]) => count);
+
+    // Optionally, adjust colors if needed
+    this.topCommittersChart.data.labels = labels;
+    this.topCommittersChart.data.datasets[0].data = data;
+    this.topCommittersChart.update();
+  }
+
+  /**
    * Filter commits by selected project (in-memory).
    * If no project is selected (empty string), show all commits again.
    */
@@ -428,6 +542,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
     this.updateBarChart(this.filteredCommits);
     this.updateRadarChart(this.filteredCommits);
     this.updateDoughnutChart(this.filteredCommits);
+    this.updateTopCommittersChart(this.filteredCommits);
   }
 
   private updateBarChart(commits: Commit[]): void {
@@ -565,6 +680,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
         this.updateBarChart(this.filteredCommits);
         this.updateRadarChart(this.filteredCommits);
         this.updateDoughnutChart(this.filteredCommits);
+        this.updateTopCommittersChart(this.filteredCommits);
       },
       error: (error: any) => { // Explicitly type 'error'
         console.error('Error fetching commits:', error);
