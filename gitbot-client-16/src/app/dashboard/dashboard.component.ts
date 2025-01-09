@@ -58,9 +58,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
 
   // Doughnut Chart Data and Options
   doughnutChartData!: ChartData<'doughnut'>;
+
   doughnutChartOptions: ChartOptions<'doughnut'> = {
     responsive: true,
-    cutout: '60%', // Adjust as needed for inner radius
+    maintainAspectRatio: false, // Allows the chart to adjust height based on container
     plugins: {
       legend: {
         display: true,

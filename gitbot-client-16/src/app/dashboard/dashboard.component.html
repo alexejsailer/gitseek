@@ -35,31 +35,50 @@
     No commits found for the selected time range.
   </div>
 
-  <!-- New: Charts Row -->
+  <!-- Charts Row -->
   <div class="charts-row">
-    <!-- Top 3 Committers Bar Chart -->
-    <div class="chart-container">
-      <canvas #topCommittersChart></canvas>
+    <!-- Top 3 Committers Bar Chart Card -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Top 3 Committers</h3>
+      </div>
+      <div class="chart-card-body">
+        <canvas #topCommittersChart></canvas>
+      </div>
     </div>
 
-    <!-- Doughnut Chart -->
-    <div class="chart-container">
-      <app-doughnut-chart
-        [chartData]="doughnutChartData"
-        [chartOptions]="doughnutChartOptions"
-        [chartType]="'doughnut'">
-      </app-doughnut-chart>
+    <!-- Doughnut Chart Card -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Commit Distribution by Type</h3>
+      </div>
+      <div class="chart-card-body">
+        <app-doughnut-chart
+          [chartData]="doughnutChartData"
+          [chartOptions]="doughnutChartOptions"
+          [chartType]="'doughnut'">
+        </app-doughnut-chart>
+      </div>
     </div>
 
-    <!-- Radar Chart -->
-    <div class="chart-container">
-      <canvas #commitTypeRadar></canvas>
+    <!-- Radar Chart Card -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>Commit Types Analysis</h3>
+      </div>
+      <div class="chart-card-body">
+        <canvas #commitTypeRadar></canvas>
+      </div>
     </div>
   </div>
 
-  <!-- Stacked Bar Chart -->
-  <div class="full-width-chart-container">
-    <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
+  <!-- Stacked Bar Chart Card -->
+  <div class="chart-card full-width">
+    <div class="chart-card-header">
+      <h3>Commits Over Time by Author</h3>
+    </div>
+    <div class="chart-card-body">
+      <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
+    </div>
   </div>
-
 </div>
