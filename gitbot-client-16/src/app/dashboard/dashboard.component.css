@@ -1,57 +1,56 @@
-/* src/app/components/dashboard/dashboard.component.css */
-/*
-.dashboard-container {
-  width: 80%;
-  margin: 0 auto;
-  text-align: center;
-}
+/* dashboard.component.css */
 
-.controls {
-  margin-bottom: 20px;
-}
-
-.controls label {
-  margin-right: 10px;
-  font-weight: bold;
-}
-
-.controls select {
-  padding: 5px;
-  font-size: 16px;
-}
-
-.loading, .no-data {
-  font-size: 18px;
-  color: #555;
-  margin: 20px 0;
-}
-*/
-
-/* src/app/components/dashboard/dashboard.component.css */
-
-.dashboard-container {
+/* Container for the charts row */
+.charts-row {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap; /* Allows wrapping on smaller screens */
+  margin-bottom: 20px; /* Space below the charts row */
 }
 
-.filter-container,
-.time-range-container {
+/* Individual chart container within the row */
+.charts-row .chart-container {
+  flex: 1 1 30%; /* Flex grow, flex shrink, flex basis */
+  max-width: 32%; /* Slightly less than 33% to account for margins */
+  margin: 10px;
+}
+
+/* Full-width chart container for the Stacked Bar Chart */
+.full-width-chart-container {
+  width: 100%;
   margin: 10px 0;
 }
 
-.error-message {
-  color: red;
-  margin-top: 10px;
+/* Ensure canvas elements and doughnut chart take full width of their container */
+.chart-container canvas,
+.chart-container app-doughnut-chart,
+.full-width-chart-container canvas {
+  width: 100% !important;
+  height: auto !important;
 }
 
-.no-data-message {
-  color: gray;
-  margin-top: 10px;
+/* Responsive adjustments for medium screens (e.g., tablets) */
+@media (max-width: 900px) {
+  .charts-row .chart-container {
+    flex: 1 1 45%;
+    max-width: 45%;
+  }
 }
 
-canvas {
-  max-width: 100%;
-  height: auto;
+/* Responsive adjustments for small screens (e.g., mobile devices) */
+@media (max-width: 600px) {
+  .charts-row {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .charts-row .chart-container {
+    flex: 1 1 100%;
+    max-width: 90%;
+  }
+
+  .full-width-chart-container {
+    margin: 20px 0;
+  }
 }

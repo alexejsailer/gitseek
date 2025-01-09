@@ -165,6 +165,34 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
   // Subscriptions
   private subscriptions: Subscription = new Subscription(); // Manage subscriptions
 
+  // Define color palettes
+  private colorPalette: string[] = [
+    'rgba(255, 99, 132, 0.6)',   // Red
+    'rgba(54, 162, 235, 0.6)',   // Blue
+    'rgba(255, 206, 86, 0.6)',   // Yellow
+    'rgba(75, 192, 192, 0.6)',   // Green
+    'rgba(153, 102, 255, 0.6)',  // Purple
+    'rgba(255, 159, 64, 0.6)',   // Orange
+    // Add more colors as needed
+  ];
+
+  private hoverColorPalette: string[] = [
+    'rgba(255, 99, 132, 0.8)',   // Red
+    'rgba(54, 162, 235, 0.8)',   // Blue
+    'rgba(255, 206, 86, 0.8)',   // Yellow
+    'rgba(75, 192, 192, 0.8)',   // Green
+    'rgba(153, 102, 255, 0.8)',  // Purple
+    'rgba(255, 159, 64, 0.8)',   // Orange
+    // Add more hover colors as needed
+  ];
+
+  // Mapping of authors to colors
+  private authorColorMap: { [author: string]: string } = {};
+  private authorHoverColorMap: { [author: string]: string } = {};
+
+  // Index to assign the next color
+  private colorIndex: number = 0;
+
   constructor(private commitService: CommitService, private cdr: ChangeDetectorRef) { // Ensure CommitService is injected
     // **Register Chart.js Components Manually**
     Chart.register(
@@ -213,6 +241,31 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
   ngOnDestroy(): void {
     // Unsubscribe to prevent memory leaks
     this.subscriptions.unsubscribe();
+
+    // Destroy Chart instances to free resources
+    if (this.chart) this.chart.destroy();
+    if (this.commitTypeRadarChart) this.commitTypeRadarChart.destroy();
+    if (this.topCommittersChart) this.topCommittersChart.destroy();
+  }
+
+  /**
+   * Assigns and retrieves colors for authors to ensure consistency across charts.
+   *
+   * @param author The name of the author.
+   * @returns An object containing the background and border colors.
+   */
+  private getColorForAuthor(author: string): { backgroundColor: string; borderColor: string } {
+    if (!this.authorColorMap[author]) {
+      // Assign a new color from the palette
+      this.authorColorMap[author] = this.colorPalette[this.colorIndex % this.colorPalette.length];
+      this.authorHoverColorMap[author] = this.hoverColorPalette[this.colorIndex % this.hoverColorPalette.length];
+      this.colorIndex++;
+    }
+
+    return {
+      backgroundColor: this.authorColorMap[author],
+      borderColor: this.authorHoverColorMap[author],
+    };
   }
 
   private initChart(): void {
@@ -297,6 +350,20 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
       options: options
     });
   }
+// Define a fixed color palette for commit types
+private commitTypeColors: { [key: string]: string } = {
+  'Files Added': '#4CAF50',      // Green
+  'Files Modified': '#2196F3',   // Blue
+  'Files Deleted': '#F44336',    // Red
+  'Files Renamed': '#FFC107',    // Amber
+  'Files Copied': '#9C27B0',     // Purple
+};
+
+// Generate hover colors based on commit type colors
+private getCommitTypeHoverColors(): string[] {
+  return Object.values(this.commitTypeColors).map(color => this.hexToRgba(color, 0.7));
+}
+
 
 
 /**
@@ -316,8 +383,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
         {
           label: 'Number of Commits',
           data: [],
-          backgroundColor: 'rgba(255, 159, 64, 0.6)', // Orange
-          borderColor: 'rgba(255, 159, 64, 1)',
+          backgroundColor: [], // To be set dynamically
+          borderColor: [],     // To be set dynamically
           borderWidth: 1,
         },
       ],
@@ -352,38 +419,38 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
       this.displayNoDataForDoughnut();
       return;
     }
-
+  
     // Step 1: Aggregate commits by author
-    const authorCommitCounts: { [author: string]: number } = {};
-
+    const authorCommitCounts: { [author: string]: Commit[] } = {};
+  
     commits.forEach(commit => {
       const author = commit.author || 'Unknown';
-      authorCommitCounts[author] = (authorCommitCounts[author] || 0) + 1;
+      if (!authorCommitCounts[author]) {
+        authorCommitCounts[author] = [];
+      }
+      authorCommitCounts[author].push(commit);
     });
-
+  
     // Step 2: Sort authors by commit count descending and select top 3
     const sortedAuthors = Object.entries(authorCommitCounts)
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => b[1].length - a[1].length)
       .slice(0, 3); // Get top 3 authors
-
+  
     if (sortedAuthors.length === 0) {
       this.displayNoDataForDoughnut();
       return;
     }
-
+  
     // Step 3: Prepare datasets for multi-ring doughnut chart
     const commitTypes = ['Files Added', 'Files Modified', 'Files Deleted', 'Files Renamed', 'Files Copied'];
-    
-    const datasets = sortedAuthors.map(([author, count], index) => {
-      // Aggregate commit types for this author
-      const authorCommits = commits.filter(commit => (commit.author || 'Unknown') === author);
-      
+  
+    const datasets = sortedAuthors.map(([author, authorCommits], index) => {
       let filesAdded = 0;
       let filesModified = 0;
       let filesDeleted = 0;
       let filesRenamed = 0;
       let filesCopied = 0;
-
+  
       authorCommits.forEach(commit => {
         filesAdded += commit.filesAdded || 0;
         filesModified += commit.filesModified || 0;
@@ -391,44 +458,38 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
         filesRenamed += commit.filesRenamed || 0;
         filesCopied += commit.filesCopied || 0;
       });
-
+  
       const data = [filesAdded, filesModified, filesDeleted, filesRenamed, filesCopied];
-
+  
+      // Assign commit type colors
+      const backgroundColors = commitTypes.map(type => this.commitTypeColors[type]);
+      const hoverBackgroundColors = this.getCommitTypeHoverColors();
+  
       return {
         label: author,
         data: data,
-        backgroundColor: this.generateDoughnutChartColors(commitTypes.length),
-        hoverBackgroundColor: this.generateDoughnutChartHoverColors(commitTypes.length),
+        backgroundColor: backgroundColors,
+        hoverBackgroundColor: hoverBackgroundColors,
         cutout: `${60 - index * 10}%`, // Outer rings have smaller cutouts
         borderWidth: 1,
         borderColor: '#ffffff' // Optional: Add white borders between rings for clarity
       };
     });
-
+  
     this.doughnutChartData = {
       labels: commitTypes,
       datasets: datasets
     };
   }
+  
 
   /**
-   * Define a fixed color palette for commit types.
+   * Generate hover colors for the doughnut chart based on commit type colors.
    */
-  private commitTypeColors: string[] = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
-
-  /**
-   * Generate colors for the doughnut chart based on commit types.
-   */
-  private generateDoughnutChartColors(count: number): string[] {
-    return this.commitTypeColors.slice(0, count);
+  private generateDoughnutChartHoverColors(): string[] {
+    return Object.values(this.commitTypeColors).map((color: string) => this.hexToRgba(color, 0.7));
   }
 
-  /**
-   * Generate hover colors for the doughnut chart based on commit types.
-   */
-  private generateDoughnutChartHoverColors(count: number): string[] {
-    return this.commitTypeColors.slice(0, count).map(color => this.hexToRgba(color, 0.7));
-  }
 
   /**
    * Called after loading commits, to update the radar dataset
@@ -492,6 +553,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
    * Update the Top 3 Committers Bar Chart with commit data
    */
   private updateTopCommittersChart(commits: Commit[]): void {
+    if (!this.topCommittersChart) {
+      console.error('Top Committers Chart is not initialized.');
+      return;
+    }
+
     // Step 1: Aggregate commits by author
     const authorCommitCounts: { [author: string]: number } = {};
 
@@ -509,6 +575,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
       // Handle no data scenario if needed
       this.topCommittersChart.data.labels = ['No Data'];
       this.topCommittersChart.data.datasets[0].data = [0];
+      this.topCommittersChart.data.datasets[0].backgroundColor = ['rgba(255, 159, 64, 0.6)']; // Default color
+      this.topCommittersChart.data.datasets[0].borderColor = ['rgba(255, 159, 64, 1)'];
       this.topCommittersChart.update();
       return;
     }
@@ -517,9 +585,22 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
     const labels = sortedAuthors.map(([author, _]) => author);
     const data = sortedAuthors.map(([_, count]) => count);
 
-    // Optionally, adjust colors if needed
+    // Prepare backgroundColor and borderColor arrays based on the author-color mapping
+    const backgroundColors = sortedAuthors.map(([author, _]) => {
+      const { backgroundColor } = this.getColorForAuthor(author);
+      return backgroundColor;
+    });
+
+    const borderColors = sortedAuthors.map(([author, _]) => {
+      const { borderColor } = this.getColorForAuthor(author);
+      return borderColor;
+    });
+
+    // Update the Top Committers Chart Data
     this.topCommittersChart.data.labels = labels;
     this.topCommittersChart.data.datasets[0].data = data;
+    this.topCommittersChart.data.datasets[0].backgroundColor = backgroundColors;
+    this.topCommittersChart.data.datasets[0].borderColor = borderColors;
     this.topCommittersChart.update();
   }
 
@@ -593,12 +674,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
     // Sort the days in ascending order
     const sortedDays = Object.keys(commitMap).sort();
 
-    // Prepare datasets
-    const datasets = authors.map((author, index) => ({
+    // Prepare datasets using shared color mapping
+    const datasets = authors.map((author) => ({
       label: author,
       data: sortedDays.map((day) => commitMap[day][author] || 0),
-      backgroundColor: this.getBarColor(index),
-      borderColor: this.getBarHoverColor(index),
+      backgroundColor: this.getColorForAuthor(author).backgroundColor,
+      borderColor: this.getColorForAuthor(author).borderColor,
       borderWidth: 1,
     }));
 

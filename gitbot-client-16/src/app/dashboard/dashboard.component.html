@@ -35,23 +35,31 @@
     No commits found for the selected time range.
   </div>
 
-  <!-- Radar / Doughnut Chart Container -->
-  <div class="chart-container" style="max-width: 600px; margin: 20px auto;">
-    <canvas #commitTypeRadar></canvas>
+  <!-- New: Charts Row -->
+  <div class="charts-row">
+    <!-- Top 3 Committers Bar Chart -->
+    <div class="chart-container">
+      <canvas #topCommittersChart></canvas>
+    </div>
+
+    <!-- Doughnut Chart -->
+    <div class="chart-container">
+      <app-doughnut-chart
+        [chartData]="doughnutChartData"
+        [chartOptions]="doughnutChartOptions"
+        [chartType]="'doughnut'">
+      </app-doughnut-chart>
+    </div>
+
+    <!-- Radar Chart -->
+    <div class="chart-container">
+      <canvas #commitTypeRadar></canvas>
+    </div>
   </div>
 
-  <!-- Bar Chart -->
-  <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
-
-  <app-doughnut-chart
-    [chartData]="doughnutChartData"
-    [chartOptions]="doughnutChartOptions"
-    [chartType]="'doughnut'">
-  </app-doughnut-chart>
-
-  <!-- Top 3 Committers Bar Chart -->
-  <div class="chart-container">
-    <canvas #topCommittersChart></canvas>
+  <!-- Stacked Bar Chart -->
+  <div class="full-width-chart-container">
+    <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
   </div>
 
 </div>
