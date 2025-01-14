@@ -134,3 +134,13 @@
     align-items: flex-start;
   }
 }
+
+.chart-card.word-cloud-card .chart-card-body {
+  height: 400px; /* Adjust as needed */
+}
+
+.chart-card.word-cloud-card {
+  margin-top: 20px;
+}
+
+

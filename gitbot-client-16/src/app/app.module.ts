@@ -9,7 +9,8 @@ import { AppComponent } from './app.component';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { FormatTimeRangePipe } from './pipes/format-time-range.pipe'; // Import the pipe
 import { RouterModule, Routes } from '@angular/router';
-import { DoughnutChartComponent } from './doughnut-chart/doughnut-chart.component'; // Import RouterModule and Routes
+import { DoughnutChartComponent } from './doughnut-chart/doughnut-chart.component';
+import { WordCloudComponent } from './word-cloud/word-cloud.component'; // Import RouterModule and Routes
 
 // Define your application routes
 const appRoutes: Routes = [
@@ -26,7 +27,8 @@ const appRoutes: Routes = [
     AppComponent,
     DashboardComponent,
     FormatTimeRangePipe,
-    DoughnutChartComponent, // Declare the pipe
+    DoughnutChartComponent,
+    WordCloudComponent, // Declare the pipe
     // ... other components
   ],
   imports: [

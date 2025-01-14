@@ -53,6 +53,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy { // Impleme
   private allCommits: Commit[] = [];
   private filteredCommits: Commit[] = [];
 
+  commitWords: string[] = [];
+  
   // Project names
   projectNames: string[] = [];
 
@@ -759,10 +761,12 @@ private getCommitTypeHoverColors(): string[] {
         this.projectNameControl.setValue('');
 
         // Update charts
+        this.extractCommitWords();
         this.updateBarChart(this.filteredCommits);
         this.updateRadarChart(this.filteredCommits);
         this.updateDoughnutChart(this.filteredCommits);
         this.updateTopCommittersChart(this.filteredCommits);
+
       },
       error: (error: any) => { // Explicitly type 'error'
         console.error('Error fetching commits:', error);
@@ -771,6 +775,28 @@ private getCommitTypeHoverColors(): string[] {
     });
   }
 
+  extractCommitWords(): void {
+    const messages = this.filteredCommits.map((commit) => commit.message);
+    const words = messages
+      .join(' ')
+      .split(/\s+/)
+      .map((word) => word.replace(/[^a-zA-Z0-9]/g, '')) // Remove punctuation
+      .filter((word) => word.length > 2); // Filter out short words
+
+    this.commitWords = words;
+  }
+
+  // **New Method to Handle Word Click Events**
+  filterCommitsByWord(word: string): void {
+    this.filteredCommits = this.allCommits.filter(commit =>
+      commit.message?.toLowerCase().includes(word.toLowerCase())
+    );
+    this.extractCommitWords();
+    this.updateBarChart(this.filteredCommits);
+    this.updateRadarChart(this.filteredCommits);
+    this.updateDoughnutChart(this.filteredCommits);
+    this.updateTopCommittersChart(this.filteredCommits);
+  }
   /**
    * Aggregates commits by day and counts the number of commits per day.
    *

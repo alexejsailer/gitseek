@@ -1,4 +1,4 @@
-<!-- dashboard.component.html -->
+<!-- src/app/dashboard/dashboard.component.html -->
 <div class="dashboard-container">
   <h2>Commits Dashboard</h2>
 
@@ -81,4 +81,15 @@
       <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
     </div>
   </div>
+
+  <!-- Word Cloud Chart Card (Updated) -->
+  <div class="chart-card full-width word-cloud-card">
+    <div class="chart-card-header">
+      <h3>Commit Message Word Cloud</h3>
+    </div>
+    <div class="chart-card-body">
+      <app-word-cloud [words]="commitWords" (wordClicked)="filterCommitsByWord($event)"></app-word-cloud>
+    </div>
+  </div>
+
 </div>
