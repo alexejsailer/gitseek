@@ -41,6 +41,14 @@
     <div class="chart-card">
       <div class="chart-card-header">
         <h3>Top 3 Committers</h3>
+        <!-- Info Icon with Tooltip (Angular Material) -->
+        <span
+          matTooltip="Displays the top 3 committers within the selected time range. Click on a bar to filter commits by committer."
+          matTooltipPosition="above"
+          class="info-icon"
+        >
+          <i class="fas fa-info-circle"></i>
+        </span>
       </div>
       <div class="chart-card-body">
         <canvas #topCommittersChart></canvas>
@@ -51,6 +59,14 @@
     <div class="chart-card">
       <div class="chart-card-header">
         <h3>Commit Distribution by Type</h3>
+        <!-- Info Icon with Tooltip (Angular Material) -->
+        <span
+          matTooltip="Shows the distribution of commit types (e.g., Feature, Bugfix) within the selected time range. Click on a segment to filter commits by type."
+          matTooltipPosition="above"
+          class="info-icon"
+        >
+          <i class="fas fa-info-circle"></i>
+        </span>
       </div>
       <div class="chart-card-body">
         <app-doughnut-chart
@@ -65,6 +81,14 @@
     <div class="chart-card">
       <div class="chart-card-header">
         <h3>Commit Types Analysis</h3>
+        <!-- Info Icon with Tooltip (Angular Material) -->
+        <span
+          matTooltip="Analyzes various commit types across different dimensions such as frequency and impact. Interact with the chart to explore detailed insights."
+          matTooltipPosition="above"
+          class="info-icon"
+        >
+          <i class="fas fa-info-circle"></i>
+        </span>
       </div>
       <div class="chart-card-body">
         <canvas #commitTypeRadar></canvas>
@@ -76,16 +100,32 @@
   <div class="chart-card full-width">
     <div class="chart-card-header">
       <h3>Commits Over Time by Author</h3>
+      <!-- Info Icon with Tooltip (Angular Material) -->
+      <span
+        matTooltip="Displays the number of commits over time, categorized by author. Click on a time segment to filter commits within that period."
+        matTooltipPosition="above"
+        class="info-icon"
+      >
+        <i class="fas fa-info-circle"></i>
+      </span>
     </div>
     <div class="chart-card-body">
       <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
     </div>
   </div>
 
-  <!-- Word Cloud Chart Card (Updated) -->
+  <!-- Word Cloud Chart Card -->
   <div class="chart-card full-width word-cloud-card">
     <div class="chart-card-header">
       <h3>Commit Message Word Cloud</h3>
+      <!-- Info Icon with Tooltip (Angular Material) -->
+      <span
+        matTooltip="Visualizes the most frequent words in commit messages. Click on a word to filter commits containing that term."
+        matTooltipPosition="above"
+        class="info-icon"
+      >
+        <i class="fas fa-info-circle"></i>
+      </span>
     </div>
     <div class="chart-card-body">
       <app-word-cloud [words]="commitWords" (wordClicked)="filterCommitsByWord($event)"></app-word-cloud>

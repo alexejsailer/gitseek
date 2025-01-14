@@ -144,3 +144,68 @@
 }
 
 
+.chart-card-header {
+  background-color: #243d8f;
+  color: #ffffff;
+  padding: 10px 15px;
+  
+  display: flex; /* Enables flex layout */
+  align-items: center; /* Vertically centers the items */
+  justify-content: space-between; /* Places items at the ends */
+}
+
+
+/* ============================
+   Info Icon and Tooltip Styles
+   ============================ */
+
+/* Style for the info icon container */
+.info-icon {
+  position: relative; /* Establishes a positioning context for the tooltip */
+  cursor: pointer; /* Changes cursor to pointer on hover */
+  color: #ffffff; /* Matches the header text color */
+  font-size: 1em; /* Sets a standard size for the icon */
+  margin-left: 10px; /* Spacing between the header title and the icon */
+}
+
+/* Hover effect for the info icon */
+.info-icon:hover {
+  color: #c5cae9; /* Lightens the icon color on hover for feedback */
+}
+
+/* Style for the tooltip text */
+.tooltip-text {
+  visibility: hidden; /* Hidden by default */
+  width: 220px; /* Width of the tooltip */
+  background-color: rgba(0, 0, 0, 0.8); /* Semi-transparent dark background */
+  color: #ffffff; /* White text for contrast */
+  text-align: left; /* Left-aligns the tooltip text */
+  border-radius: 6px; /* Rounded corners */
+  padding: 10px; /* Padding inside the tooltip */
+  position: absolute; /* Positions the tooltip relative to the info icon */
+  z-index: 1; /* Ensures the tooltip appears above other elements */
+  top: -5px; /* Slightly adjusts the vertical position */
+  left: 105%; /* Positions the tooltip to the right of the icon */
+  opacity: 0; /* Fully transparent */
+  transition: opacity 0.3s; /* Smooth fade-in effect */
+  
+  /* Optional: Add an arrow pointing towards the info icon */
+  /* This creates a small triangle using borders */
+}
+
+.tooltip-text::after {
+  content: "";
+  position: absolute;
+  top: 50%; /* Vertically centers the arrow */
+  left: -5px; /* Positions the arrow to the left of the tooltip */
+  margin-top: -5px; /* Centers the arrow vertically */
+  border-width: 5px; /* Size of the arrow */
+  border-style: solid;
+  border-color: transparent rgba(0, 0, 0, 0.8) transparent transparent; /* Creates a right-pointing arrow */
+}
+
+/* Show the tooltip when hovering over the info icon */
+.info-icon:hover .tooltip-text {
+  visibility: visible; /* Makes the tooltip visible */
+  opacity: 1; /* Fully opaque */
+}

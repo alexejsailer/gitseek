@@ -10,7 +10,9 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { FormatTimeRangePipe } from './pipes/format-time-range.pipe'; // Import the pipe
 import { RouterModule, Routes } from '@angular/router';
 import { DoughnutChartComponent } from './doughnut-chart/doughnut-chart.component';
-import { WordCloudComponent } from './word-cloud/word-cloud.component'; // Import RouterModule and Routes
+import { WordCloudComponent } from './word-cloud/word-cloud.component';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations'; // Import RouterModule and Routes
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 // Define your application routes
 const appRoutes: Routes = [
@@ -33,10 +35,11 @@ const appRoutes: Routes = [
   ],
   imports: [
     BrowserModule,
+    MatTooltipModule,
     NgChartsModule,
     ReactiveFormsModule, // Add ReactiveFormsModule here
     HttpClientModule,    // Add HttpClientModule if your services use HTTP
-    RouterModule.forRoot(appRoutes), // Configure RouterModule with routes
+    RouterModule.forRoot(appRoutes), BrowserAnimationsModule, // Configure RouterModule with routes
     // ... other modules
   ],
   providers: [],
