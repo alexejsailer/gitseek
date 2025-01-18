@@ -622,6 +622,9 @@ private getCommitTypeHoverColors(): string[] {
       );
     }
 
+    // Extract words from the filtered commits for the Word Cloud
+    this.extractCommitWords();
+
     // Update charts
     this.updateBarChart(this.filteredCommits);
     this.updateRadarChart(this.filteredCommits);
@@ -766,7 +769,7 @@ private getCommitTypeHoverColors(): string[] {
         this.updateRadarChart(this.filteredCommits);
         this.updateDoughnutChart(this.filteredCommits);
         this.updateTopCommittersChart(this.filteredCommits);
-
+          
       },
       error: (error: any) => { // Explicitly type 'error'
         console.error('Error fetching commits:', error);
