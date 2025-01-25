@@ -109,8 +109,12 @@
         <i class="fas fa-info-circle"></i>
       </span>
     </div>
-    <div class="chart-card-body">
-      <canvas #myChart *ngIf="!noData && !errorMessage"></canvas>
+    <div class="chart-card-body" style="position: relative;">
+      <canvas #myChart></canvas>
+      <!-- Overlay No Data Message -->
+      <div *ngIf="noData" class="no-data-overlay">
+        No data available for the selected time range.
+      </div>
     </div>
   </div>
 

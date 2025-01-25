@@ -643,7 +643,7 @@ private getCommitTypeHoverColors(): string[] {
     this.chart.data.datasets = datasets;
 
     // Update the chart to reflect changes
-    this.chart.update();
+    this. chart.update();
   }
 
   /**
