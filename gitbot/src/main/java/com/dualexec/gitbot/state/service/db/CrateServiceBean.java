@@ -31,7 +31,7 @@ public class CrateServiceBean implements CrateDbService {
 
         // Example SQL (CrateDB syntax).
         // The key part is "CURRENT_TIMESTAMP - INTERVAL '<interval>'"
-        String sql = "SELECT hash, author, branch, time, formated_time, iso_formatted_date_time, " +
+        String sql = "SELECT hash, author, message, branch, time, formated_time, iso_formatted_date_time, " +
                 "       lines_added, lines_removed, project_name, stars, url, " +
                 "       diff_added_list, diff_removed_list, message_token_list, " +
                 "       files_added, files_modified, files_deleted " +
@@ -45,21 +45,22 @@ public class CrateServiceBean implements CrateDbService {
                 Commit commit = new Commit();
                 commit.setHash(rs.getString("hash"));
                 commit.setAuthor(rs.getString("author"));
+                commit.setMessage(rs.getString("message"));
                 commit.setBranch(rs.getString("branch"));
                 commit.setTime(rs.getLong("time"));
                 commit.setFormatedTime(rs.getString("formated_time"));
                 commit.setIsoFormattedDateTime(rs.getString("iso_formatted_date_time"));
-//                commit.setLinesAdded(rs.getInt("lines_added"));
-//                commit.setLinesRemoved(rs.getInt("lines_removed"));
-//                commit.setProjectName(rs.getString("project_name"));
-//                commit.setStars(rs.getInt("stars"));
-//                commit.setUrl(rs.getString("url"));
-//                commit.setDiffAddedList(mapList(rs.getArray("diff_added_list")));
-//                commit.setDiffRemovedList(mapList(rs.getArray("diff_removed_list")));
-//                commit.setMessageTokenList(mapList(rs.getArray("message_token_list")));
-//                commit.setFilesAdded(rs.getInt("files_added"));
-//                commit.setFilesModified(rs.getInt("files_modified"));
-//                commit.setFilesDeleted(rs.getInt("files_deleted"));
+                commit.setLinesAdded(rs.getInt("lines_added"));
+                commit.setLinesRemoved(rs.getInt("lines_removed"));
+                commit.setProjectName(rs.getString("project_name"));
+                commit.setStars(rs.getInt("stars"));
+                commit.setUrl(rs.getString("url"));
+                commit.setDiffAddedList(mapList(rs.getArray("diff_added_list")));
+                commit.setDiffRemovedList(mapList(rs.getArray("diff_removed_list")));
+                commit.setMessageTokenList(mapList(rs.getArray("message_token_list")));
+                commit.setFilesAdded(rs.getInt("files_added"));
+                commit.setFilesModified(rs.getInt("files_modified"));
+                commit.setFilesDeleted(rs.getInt("files_deleted"));
                 return commit;
             }
         });

@@ -1,7 +1,9 @@
 package com.dualexec.gitbot.state.api;
 
+import com.dualexec.gitbot.state.api.services.RepositoryRegistryService;
 import com.dualexec.gitbot.state.api.services.RepositoryService;
 import com.dualexec.gitbot.state.dto.Commit;
+import com.dualexec.gitbot.state.dto.Project;
 import com.dualexec.gitbot.state.dto.Repository;
 import com.dualexec.gitbot.state.api.services.db.PersistenceService;
 import com.dualexec.gitbot.state.api.services.CommitService;
@@ -23,6 +25,7 @@ import java.util.List;
 public class RepositoryController {
 
 	Logger logger = LoggerFactory.getLogger(RepositoryController.class);
+
 	@Autowired
 	public RepositoryService repositoryService;
 	@Autowired

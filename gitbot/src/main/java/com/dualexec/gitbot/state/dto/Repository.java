@@ -19,6 +19,10 @@ public class Repository extends RepresentationModel<Repository> {
 
     private volatile int stars;
 
+    private String fullName;
+
+    private String cloneUrl;
+
     public Repository() {
     }
 
@@ -72,4 +76,13 @@ public class Repository extends RepresentationModel<Repository> {
     public void setId(String id) {
         this.id = id;
     }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
 }
