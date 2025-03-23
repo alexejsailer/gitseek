@@ -52,20 +52,22 @@ public class GitManagementServiceBean implements GitManagementService {
         //    This step depends on how you do it.
         //    Possibly calling repositoryGatheringService.gatherRepos(project).
         List<Repository> remoteRepos = repositoryGatheringService.gatherGitHubRepositories(project);
+        cloneRepos(remoteRepos, delayBetweenMs);
+    }
+
+    @Override
+    public void cloneRepos(List<Repository> remoteRepos, long delayBetweenMs) throws IOException {
         for (int i = 0; i < remoteRepos.size(); i++) {
             Repository repo = remoteRepos.get(i);
-            Path repoPath = projectRootPath.resolve(repo.getName());
+            Path projectRootPath = gitStateRepositories.getBaseRepositoryPath().resolve(repo.getProjectName());
+            Path repoPath = projectRootPath.resolve(repo.getRepositoryName());
             // Check if directory exists
             if (Files.exists(repoPath)) {
-                LOG.info("Repo {} already exists locally at {}", repo.getName(), repoPath);
+                LOG.info("Repo {} already exists locally at {}", repo.getRepositoryName(), repoPath);
             } else {
                 // 2) Clone using logic from your commitServiceBean.cloneRepository(...)
-                LOG.info("Cloning missing repo: {} into path: {}", repo.getName(), repoPath);
-                try {
-                    commitServiceBean.cloneRepository(repo);
-                } catch (Exception ex) {
-                    LOG.error("Failed to clone repo: {}", repo.getName(), ex);
-                }
+                LOG.info("Cloning missing repo: {} into path: {}", repo.getRepositoryName(), repoPath);
+                commitServiceBean.cloneRepository(repo);
             }
             // Sleep if not the last
             if (i < remoteRepos.size() - 1 && delayBetweenMs > 0) {
@@ -116,8 +118,8 @@ public class GitManagementServiceBean implements GitManagementService {
             //
             // We can create a minimal Repository object:
             Repository r = new Repository();
-            r.setName(repoName);
-            r.setProject(project.getName());
+            r.setRepositoryName(repoName);
+            r.setProjectName(project.getName());
             // commitServiceBean.fetch(...) might accept a 'String repositoryId'
             // or a 'Repository' object. If it only accepts a String, do something like:
             String repositoryId = project.getName() + "/" + repoName;

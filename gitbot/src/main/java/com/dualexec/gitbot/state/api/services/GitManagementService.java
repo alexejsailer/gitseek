@@ -1,8 +1,11 @@
 package com.dualexec.gitbot.state.api.services;
 
 import com.dualexec.gitbot.state.dto.Project;
+import com.dualexec.gitbot.state.dto.Repository;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Manages local repositories for a given project (i.e. folder) by gathering them
@@ -19,6 +22,8 @@ public interface GitManagementService {
      *                         (to avoid rate-limiting or courtesy).
      */
     void gatherAndClone(Project project, long delayBetweenMs) throws IOException;
+
+    void cloneRepos(List<Repository> remoteRepos, long delayBetweenMs) throws IOException;
 
     /**
      * For all already-cloned repositories in localRepoRoot/projectName,

@@ -30,3 +30,22 @@ diff_topic_list ARRAY(TEXT),               -- Topics from the diff
 file_names_list ARRAY(TEXT),               -- List of filenames touched in the commit
 diff_added_import_list ARRAY(TEXT)         -- List of added imports in the diff
 );
+
+
+CREATE TABLE doc.repositories (
+id VARCHAR(255) PRIMARY KEY,          -- Unique identifier for the repository
+project_name VARCHAR(255),            -- Name of the project the repository belongs to
+repository_name VARCHAR(255),         -- Name of the repository
+clone_url VARCHAR(255),               -- URL used for cloning the repository
+html_url VARCHAR(255),                -- URL of the repository on GitHub (or similar)
+stars INT DEFAULT 0,                  -- Star count (if applicable)
+forks INT DEFAULT 0,                  -- Fork count (if applicable)
+open_issues INT DEFAULT 0,            -- Number of open issues
+language VARCHAR(255),                -- Primary programming language of the repository
+description TEXT,                     -- Brief description of the repository
+created_at TIMESTAMP,                 -- Repository creation date
+updated_at TIMESTAMP,                 -- Last update timestamp
+clone_successful BOOLEAN,             -- Flag indicating if the repository was cloned successfully
+last_fetch_time TIMESTAMP             -- Timestamp of the last fetch operation
+);
+

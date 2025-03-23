@@ -3,62 +3,113 @@ package com.dualexec.gitbot.state.dto;
 import jakarta.persistence.*;
 import org.springframework.hateoas.RepresentationModel;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "repositories", schema = "doc")
 public class Repository extends RepresentationModel<Repository> {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Use IDENTITY for CrateDB
-    private volatile String id;
+    private String id;
 
-    private volatile String project;
+    @Column(name = "project_name")
+    private String projectName;
 
-    private volatile String name;
+    @Column(name = "repository_name")
+    private String repositoryName;
 
-    private volatile String url;
-
-    private volatile int stars;
-
-    private String fullName;
-
+    @Column(name = "clone_url")
     private String cloneUrl;
 
+    @Column(name = "html_url")
+    private String htmlUrl;
+
+    private int stars;
+
+    private int forks;
+
+    @Column(name = "open_issues")
+    private int openIssues;
+
+    private String language;
+
+    private String description;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @Column(name = "clone_successful")
+    private Boolean cloneSuccessful;
+
+    @Column(name = "last_fetch_time")
+    private LocalDateTime lastFetchTime;
+
+    // Constructors
     public Repository() {
     }
 
-    public Repository(String project, String name, String url) {
-        this.project = project;
-        this.name = name;
-        this.url = url;
+    public Repository(String repositoryName, String cloneUrl) {
+        this.repositoryName = repositoryName;
+        this.cloneUrl = cloneUrl;
     }
 
-    public Repository(String name, String url) {
-        this.name = name;
-        this.url = url;
+    public Repository(String projectName, String repositoryName, String cloneUrl) {
+        this.projectName = projectName;
+        this.repositoryName = repositoryName;
+        this.cloneUrl = cloneUrl;
     }
 
-    public String getProject() {
-        return project;
+    public Repository(String projectName, String repositoryName, String cloneUrl, String htmlUrl) {
+        this.projectName = projectName;
+        this.repositoryName = repositoryName;
+        this.cloneUrl = cloneUrl;
+        this.htmlUrl = htmlUrl;
     }
 
-    public void setProject(String project) {
-        this.project = project;
+    // Getters and Setters
+
+    public String getId() {
+        return id;
     }
 
-    public String getName() {
-        return name;
+    public void setId(String id) {
+        this.id = id;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public String getProjectName() {
+        return projectName;
     }
 
-    public String getUrl() {
-        return url;
+    public void setProjectName(String projectName) {
+        this.projectName = projectName;
     }
 
-    public void setUrl(String url) {
-        this.url = url;
+    public String getRepositoryName() {
+        return repositoryName;
+    }
+
+    public void setRepositoryName(String repositoryName) {
+        this.repositoryName = repositoryName;
+    }
+
+    public String getCloneUrl() {
+        return cloneUrl;
+    }
+
+    public void setCloneUrl(String cloneUrl) {
+        this.cloneUrl = cloneUrl;
+    }
+
+    public String getHtmlUrl() {
+        return htmlUrl;
+    }
+
+    public void setHtmlUrl(String htmlUrl) {
+        this.htmlUrl = htmlUrl;
     }
 
     public int getStars() {
@@ -69,20 +120,68 @@ public class Repository extends RepresentationModel<Repository> {
         this.stars = stars;
     }
 
-    public String getId() {
-        return id;
+    public int getForks() {
+        return forks;
     }
 
-    public void setId(String id) {
-        this.id = id;
+    public void setForks(int forks) {
+        this.forks = forks;
     }
 
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
+    public int getOpenIssues() {
+        return openIssues;
     }
 
-    public String getFullName() {
-        return fullName;
+    public void setOpenIssues(int openIssues) {
+        this.openIssues = openIssues;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public Boolean isCloneSuccessful() {
+        return cloneSuccessful;
+    }
+
+    public void setCloneSuccessful(Boolean cloneSuccessful) {
+        this.cloneSuccessful = cloneSuccessful;
+    }
+
+    public LocalDateTime getLastFetchTime() {
+        return lastFetchTime;
+    }
+
+    public void setLastFetchTime(LocalDateTime lastFetchTime) {
+        this.lastFetchTime = lastFetchTime;
     }
 
 }

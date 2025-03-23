@@ -60,7 +60,7 @@ public class RepositoryStreamController {
         List<Repository> repositories = repositoryService.getRepositories();
         repositories.stream().forEach(a -> {
             a.add(WebMvcLinkBuilder
-                    .linkTo(WebMvcLinkBuilder.methodOn(RepositoryStreamController.class).getRepository(a.getName()))
+                    .linkTo(WebMvcLinkBuilder.methodOn(RepositoryStreamController.class).getRepository(a.getRepositoryName()))
                     .withSelfRel());
         });
         return repositories;
@@ -68,8 +68,8 @@ public class RepositoryStreamController {
 
     @RequestMapping(value = "/repositories", method = RequestMethod.POST)
     public ResponseEntity<String> addRepository(@RequestBody Repository repository) {
-        logger.info(" name: {}, project: {}, url: {}, ", repository.getName(), repository.getProject(),
-                repository.getUrl());
+        logger.info(" name: {}, project: {}, url: {}, ", repository.getRepositoryName(), repository.getRepositoryName(),
+                repository.getCloneUrl());
         try {
             commitService.cloneRepository(repository);
         } catch (IOException e) {
@@ -83,7 +83,7 @@ public class RepositoryStreamController {
     public @ResponseBody Repository getRepository(@PathVariable String repositoryId) {
         Repository repository = repositoryService.getRepository(repositoryId);
         repository.add(WebMvcLinkBuilder.linkTo(WebMvcLinkBuilder.methodOn(RepositoryController.class)
-                .getCommitsFor(repository.getName(), null, "", null, null, null)).withSelfRel());
+                .getCommitsFor(repository.getRepositoryName(), null, "", null, null, null)).withSelfRel());
         return repository;
     }
 

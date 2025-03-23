@@ -92,13 +92,13 @@ public class CommitServiceBean implements CommitService {
     public void setWatchersFromRemote(Repository repository) {
         try {
             URI targetUrl = UriComponentsBuilder.fromUriString(GitHub.GITHUB_API)
-                    .path("repos/" + repository.getProject() + "/" + repository.getName())
+                    .path("repos/" + repository.getProjectName() + "/" + repository.getRepositoryName())
                     .build().encode().toUri();
             HubRepositoryDTO remoteRep = simulatedAgentRestTemplate.getForObject(targetUrl,
                     HubRepositoryDTO.class);
             repository.setStars(remoteRep.getWatchers());
         } catch (RestClientException e) {
-            logger.error("Could not fetch remote repositories for project: {}", repository.getName());
+            logger.error("Could not fetch remote repositories for project: {}", repository.getRepositoryName());
         }
     }
 
@@ -240,14 +240,14 @@ public class CommitServiceBean implements CommitService {
     public void deleteRepository(Repository repository) throws IOException {
         Path repositoryPath = null;
         Path baseRepositoryPath = gitStateRepositories.getBaseRepositoryPath();
-        if (repository.getProject() != null && !repository.getProject().isEmpty()) {
-            repositoryPath = baseRepositoryPath.resolve(repository.getProject()).resolve(repository.getName());
+        if (repository.getProjectName() != null && !repository.getProjectName().isEmpty()) {
+            repositoryPath = baseRepositoryPath.resolve(repository.getProjectName()).resolve(repository.getRepositoryName());
         } else {
-            repositoryPath = baseRepositoryPath.resolve(repository.getName());
+            repositoryPath = baseRepositoryPath.resolve(repository.getRepositoryName());
         }
         if (Files.exists(repositoryPath)) {
             FileUtils.deleteDirectory(repositoryPath.toFile());
-            logger.info("Repository deleted: {}, path: {}", repository.getUrl(), repositoryPath.toFile());
+            logger.info("Repository deleted: {}, path: {}", repository.getCloneUrl(), repositoryPath.toFile());
         }
     }
 
@@ -257,20 +257,20 @@ public class CommitServiceBean implements CommitService {
         try {
             Path repositoryPath = null;
             Path baseRepositoryPath = gitStateRepositories.getBaseRepositoryPath();
-            if (repository.getProject() != null && !repository.getProject().isEmpty()) {
-                repositoryPath = baseRepositoryPath.resolve(repository.getProject()).resolve(repository.getName());
+            if (repository.getProjectName() != null && !repository.getProjectName().isEmpty()) {
+                repositoryPath = baseRepositoryPath.resolve(repository.getProjectName()).resolve(repository.getRepositoryName());
             } else {
-                repositoryPath = baseRepositoryPath.resolve(repository.getName());
+                repositoryPath = baseRepositoryPath.resolve(repository.getRepositoryName());
             }
             if (Files.exists(repositoryPath)) {
-                logger.info("Repository exist already: {}, path: {}", repository.getUrl(), repositoryPath.toFile());
+                logger.info("Repository exist already: {}, path: {}", repository.getCloneUrl(), repositoryPath.toFile());
                 return;
             }
             Files.createDirectories(repositoryPath);
             Git call = null;
             try {
-                logger.info("Cloning repository: {}, path: {}", repository.getUrl(), repositoryPath.toFile());
-                call = Git.cloneRepository().setURI(repository.getUrl()).setDirectory(repositoryPath.toFile()).call();
+                logger.info("Cloning repository: {}, path: {}", repository.getCloneUrl(), repositoryPath.toFile());
+                call = Git.cloneRepository().setURI(repository.getCloneUrl()).setDirectory(repositoryPath.toFile()).call();
             } catch (GitAPIException e) {
                 logger.error("Could not find commitId in repository.", e);
                 throw new ResourceCreationException(0L, "failed to clone repository");

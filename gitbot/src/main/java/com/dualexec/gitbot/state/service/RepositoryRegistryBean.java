@@ -12,7 +12,9 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -44,6 +46,8 @@ public class RepositoryRegistryBean implements RepositoryRegistryService {
     /**
      * Gathers all non-fork GitHub repositories for the specified project,
      * looping page-by-page until no more data is returned.
+     *
+     * TODO: Somehow the repositories are duplicated.
      *
      * @param project The project containing the GitHub user/org name
      * @return A list of Repository objects (ignoring forks)
@@ -87,8 +91,9 @@ public class RepositoryRegistryBean implements RepositoryRegistryService {
                 }
 
                 // Optional courtesy delay to avoid rate limits or be polite
-                Thread.sleep(1500L);
-
+                if (currentLength > 0) {
+                    Thread.sleep(1500L);
+                }
             } while (currentLength > 0);
 
         } catch (Exception e) {
@@ -99,10 +104,11 @@ public class RepositoryRegistryBean implements RepositoryRegistryService {
         List<Repository> finalRepos = new ArrayList<>();
         for (HubRepositoryDTO hubRepo : allHubRepositories) {
             Repository repo = new Repository();
-            repo.setProject(project.getName());
-            repo.setName(hubRepo.getName());
-            repo.setFullName(hubRepo.getFull_name());
-            repo.setUrl(hubRepo.getClone_url());
+            repo.setProjectName(project.getName());
+            repo.setRepositoryName(hubRepo.getName());
+            repo.setDescription(hubRepo.getFull_name());
+            repo.setCloneUrl(hubRepo.getClone_url());
+            repo.setUpdatedAt(LocalDateTime.now());
             finalRepos.add(repo);
         }
 
