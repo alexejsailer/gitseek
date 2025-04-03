@@ -26,14 +26,6 @@ public class RemoteRepositoryServiceBean implements RemoteRepositoryService {
     }
 
 
-    /**
-     * Checks if there are repositories for the given project whose updated_at field is either null or older than
-     * the current time minus the specified number of hours.
-     *
-     * @param projectName the name of the project
-     * @param hours       the threshold in hours
-     * @return true if there is at least one outdated record, false otherwise
-     */
     @Override
     public boolean hasOutdatedRepositories(String projectName, int hours) {
         // First, check if any repositories exist for the project.

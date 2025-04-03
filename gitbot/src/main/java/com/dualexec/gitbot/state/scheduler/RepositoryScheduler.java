@@ -38,16 +38,13 @@ public class RepositoryScheduler {
     @Autowired
     private GitManagementService gitManagementService;
 
-    /**
-     * This method runs once every 60 seconds (60000 milliseconds).
-     * It fetches all repositories and can perform any further logic (logging, updates, etc.).
-     */
-    @Scheduled(initialDelay = 1, fixedDelay = 6000000)
+
+    @Scheduled(initialDelay = 1, fixedDelay = 60000000)
     public void checkRepositories() {
         long startTime = System.currentTimeMillis();
         try {
-//            updateAllRemoteRepositories();
-//            cloneAllRemoteRepositories();
+            updateAllRemoteRepositories();
+            cloneAllRemoteRepositories();
             List<Repository> allRepos = repositoryService.getRepositories();
             logger.info("Found {} repositories to fetch.", allRepos.size());
 
@@ -92,7 +89,7 @@ public class RepositoryScheduler {
     private void cloneAllRemoteRepositories() throws IOException {
         ProjectLoader projectLoader = new ProjectLoader();
         List<Project> projects = projectLoader.loadProjects();
-        for (Project project : projects) {
+        for (Project project : projects) { // TODO: do not iterate, instead do a matching SQL
             List<Repository> remoteRepositories = remoteRepositoryService.findRemoteRepositoriesByProjectName(project.getName());
             for (Repository remoteRepository : remoteRepositories) {
                 if (!remoteRepository.isCloneSuccessful()) {
