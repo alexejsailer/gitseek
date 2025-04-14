@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class LlmService {
 
+
     private final OkHttpClient httpClient;
 
     @Value("${llm.endpoint.url}")

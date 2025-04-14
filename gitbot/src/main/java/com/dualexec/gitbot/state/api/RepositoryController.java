@@ -68,6 +68,7 @@ public class RepositoryController {
 		return repository;
 	}
 
+
 	@RequestMapping(value = "/repositories/{repositoryId}/commits", method = RequestMethod.GET)
 	public @ResponseBody List<Commit> getCommitsFor(@PathVariable String repositoryId,
 			@RequestParam(value = "daysAgo", required = false) Integer daysAgo,

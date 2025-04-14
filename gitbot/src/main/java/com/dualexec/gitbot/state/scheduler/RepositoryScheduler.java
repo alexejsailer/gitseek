@@ -3,8 +3,11 @@ package com.dualexec.gitbot.state.scheduler;
 import com.dualexec.gitbot.state.api.services.*;
 import com.dualexec.gitbot.state.api.services.db.PersistenceService;
 import com.dualexec.gitbot.state.dto.Commit;
+import com.dualexec.gitbot.state.dto.CommitAnalysis;
 import com.dualexec.gitbot.state.dto.Project;
 import com.dualexec.gitbot.state.dto.Repository;
+import com.dualexec.gitbot.state.service.EnhancedStructuredCommitPromptBuilder;
+import com.dualexec.gitbot.state.service.LlmService;
 import com.dualexec.gitbot.state.service.ProjectLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,12 +42,16 @@ public class RepositoryScheduler {
     private GitManagementService gitManagementService;
 
 
+    @Autowired
+    private LlmService llmService;
+
+
     @Scheduled(initialDelay = 1, fixedDelay = 60000000)
     public void checkRepositories() {
         long startTime = System.currentTimeMillis();
         try {
-            updateAllRemoteRepositories();
-            cloneAllRemoteRepositories();
+//            updateAllRemoteRepositories();
+//            cloneAllRemoteRepositories();
             List<Repository> allRepos = repositoryService.getRepositories();
             logger.info("Found {} repositories to fetch.", allRepos.size());
 
@@ -56,12 +63,22 @@ public class RepositoryScheduler {
                 List<Commit> commits = commitService.getCommits(repositoryId);
                 persistenceService.saveCommits(commits);
 
+//                for (Commit commit : commits) {
+//                    String prompt = EnhancedStructuredCommitPromptBuilder.buildPrompt(commit);
+//                    String reult = llmService.generateText(prompt);
+//                    String json = CommitAnalysis.extractJson(reult);
+//                    CommitAnalysis commitAnalysis = CommitAnalysis.fromJson(json);
+//                    System.out.println(commitAnalysis.getIntention());
+//                    System.out.println(commitAnalysis.getCategories());
+//                }
+
+
                 long repoFetchEnd = System.currentTimeMillis();
 
                 logger.info("Fetched repository '{}'. Time spent: {} ms",
                         repositoryId, (repoFetchEnd - repoFetchStart));
                 try {
-                    Thread.sleep(10000);
+                    Thread.sleep(1000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -93,10 +110,10 @@ public class RepositoryScheduler {
             List<Repository> remoteRepositories = remoteRepositoryService.findRemoteRepositoriesByProjectName(project.getName());
             for (Repository remoteRepository : remoteRepositories) {
                 if (!remoteRepository.isCloneSuccessful()) {
-                    gitManagementService.cloneRepos(List.of(remoteRepository), 100000);
+                    gitManagementService.cloneRepos(List.of(remoteRepository), 10000);
                     remoteRepositoryService.setCloneSuccessful(remoteRepository.getProjectName(), remoteRepository.getRepositoryName(), true);
                     try {
-                        Thread.sleep(100000);
+                        Thread.sleep(10000);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
