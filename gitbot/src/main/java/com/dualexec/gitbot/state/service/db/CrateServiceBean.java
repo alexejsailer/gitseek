@@ -23,6 +23,73 @@ public class CrateServiceBean implements CrateDbService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+
+    @Override
+    public List<Commit> getCommitsForTimeRangeAndProjects(TimeRange timeRange, List<String> projectNames) {
+        // For safety, we only use an enum-supplied interval (no user input).
+        // e.g., "30 days", "24 hours", etc.
+        String interval = timeRange.getInterval();
+
+        // Build the SQL query with a basic time range filter.
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT hash, author, message, branch, time, formated_time, iso_formatted_date_time, ")
+                .append("       lines_added, lines_removed, project_name, stars, url, ")
+                .append("       diff_added_list, diff_removed_list, message_token_list, ")
+                .append("       files_added, files_modified, files_deleted ")
+                .append("FROM doc.commits ")
+                .append("WHERE iso_formatted_date_time >= CURRENT_TIMESTAMP - INTERVAL '")
+                .append(interval)
+                .append("' ");
+
+        // Append the project names filter if a non-empty list is provided.
+        if (projectNames != null && !projectNames.isEmpty()) {
+            sql.append("AND project_name IN (");
+            // Add a placeholder for each project name in the list
+            for (int i = 0; i < projectNames.size(); i++) {
+                sql.append("?");
+                if (i < projectNames.size() - 1) {
+                    sql.append(", ");
+                }
+            }
+            sql.append(") ");
+        }
+
+        sql.append("ORDER BY iso_formatted_date_time DESC");
+
+        // Convert the project names list to an array for the prepared statement parameters.
+        Object[] params = projectNames != null && !projectNames.isEmpty()
+                ? projectNames.toArray()
+                : new Object[]{};
+
+        return jdbcTemplate.query(sql.toString(), params, new RowMapper<Commit>() {
+            @Override
+            public Commit mapRow(ResultSet rs, int rowNum) throws SQLException {
+                Commit commit = new Commit();
+                commit.setHash(rs.getString("hash"));
+                commit.setAuthor(rs.getString("author"));
+                commit.setMessage(rs.getString("message"));
+                commit.setBranch(rs.getString("branch"));
+                commit.setTime(rs.getLong("time"));
+                commit.setFormatedTime(rs.getString("formated_time"));
+                commit.setIsoFormattedDateTime(rs.getString("iso_formatted_date_time"));
+                commit.setLinesAdded(rs.getInt("lines_added"));
+                commit.setLinesRemoved(rs.getInt("lines_removed"));
+                commit.setProjectName(rs.getString("project_name"));
+                commit.setStars(rs.getInt("stars"));
+                commit.setUrl(rs.getString("url"));
+                commit.setDiffAddedList(mapList(rs.getArray("diff_added_list")));
+                commit.setDiffRemovedList(mapList(rs.getArray("diff_removed_list")));
+                commit.setMessageTokenList(mapList(rs.getArray("message_token_list")));
+                commit.setFilesAdded(rs.getInt("files_added"));
+                commit.setFilesModified(rs.getInt("files_modified"));
+                commit.setFilesDeleted(rs.getInt("files_deleted"));
+                return commit;
+            }
+        });
+    }
+
+
+
     @Override
     public List<Commit> getCommitsForTimeRange(TimeRange timeRange) {
         // For safety, we only use an enum-supplied interval (no user input).
@@ -66,7 +133,8 @@ public class CrateServiceBean implements CrateDbService {
         });
     }
 
-    @Override public Map<String, List<Commit>> getCommitsGroupedByDay(String month) {
+    @Override
+    public Map<String, List<Commit>> getCommitsGroupedByDay(String month) {
         String sql = "SELECT iso_formatted_date_time, hash, author, branch, time, formated_time, " +
                 "lines_added, lines_removed, project_name, stars, url, " +
                 "diff_added_list, diff_removed_list, message_token_list, " +
@@ -111,7 +179,8 @@ public class CrateServiceBean implements CrateDbService {
     }
 
 
-    @Override public Map<String, Integer> getCommitsCountGroupedByDay(String month) {
+    @Override
+    public Map<String, Integer> getCommitsCountGroupedByDay(String month) {
         String sql = "SELECT date_trunc('day', iso_formatted_date_time) AS day, COUNT(*) AS commit_count " +
                 "FROM doc.commits " +
                 "WHERE date_trunc('month', iso_formatted_date_time) = ? " +
@@ -130,7 +199,8 @@ public class CrateServiceBean implements CrateDbService {
     }
 
 
-    @Override public List<Commit> getAllCommits() {
+    @Override
+    public List<Commit> getAllCommits() {
         String sql = "SELECT hash, author, branch, time, formated_time, iso_formatted_date_time, " +
                 "lines_added, lines_removed, project_name, stars, url, " +
                 "diff_added_list, diff_removed_list, message_token_list, " +

@@ -2,6 +2,11 @@ package com.dualexec.gitbot.state.service.db;
 
 import com.dualexec.gitbot.state.api.services.RemoteRepositoryService;
 import com.dualexec.gitbot.state.dto.Repository;
+import com.dualexec.gitbot.state.dto.TimeRange;
+import com.dualexec.gitbot.state.scheduler.RepositoryScheduler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -12,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,10 +25,65 @@ import java.util.List;
 @Service
 public class RemoteRepositoryServiceBean implements RemoteRepositoryService {
 
+    private static final Logger logger = LoggerFactory.getLogger(RemoteRepositoryServiceBean.class);
+
     private final JdbcTemplate jdbcTemplate;
 
     public RemoteRepositoryServiceBean(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+
+    @Override
+    public void updateFetchTime(String projectName, String repositoryName) {
+        String updateSql = "UPDATE doc.repositories SET last_fetch_time = ? WHERE project_name = ? AND repository_name = ?";
+        jdbcTemplate.update(updateSql, Timestamp.from(Instant.now()), projectName, repositoryName);
+    }
+
+    @Override
+    public boolean isFetchTimeOlderThan(String projectName, String repositoryName, TimeRange range) {
+        logger.info("ProjectName: " + projectName + " RepositoryName: " + repositoryName);
+        if (projectName == null || projectName.isEmpty()) {
+            return true;
+        }
+        if (repositoryName == null || repositoryName.isEmpty()) {
+            return true;
+        }
+        try {
+            String sql = "SELECT last_fetch_time FROM doc.repositories WHERE project_name = ? AND repository_name = ?";
+            Timestamp lastFetchTime = jdbcTemplate.queryForObject(sql, new Object[]{projectName, repositoryName}, Timestamp.class);
+
+            if (lastFetchTime == null) return true;
+
+            Instant threshold = Instant.now().minus(Duration.parse("PT" + parseToIsoDuration(range.getInterval())));
+            return lastFetchTime.toInstant().isBefore(threshold);
+        } catch (EmptyResultDataAccessException e) {
+            return true;
+        }
+    }
+
+
+    private String parseToIsoDuration(String interval) {
+        String[] parts = interval.split(" ");
+        int amount = Integer.parseInt(parts[0]);
+        String unit = parts[1];
+
+        switch (unit) {
+            case "minutes":
+                return amount + "M";
+            case "minute":
+                return amount + "M";
+            case "hours":
+                return amount + "H";
+            case "hour":
+                return amount + "H";
+            case "days":
+                return amount + "D";
+            case "day":
+                return amount + "D";
+            default:
+                throw new IllegalArgumentException("Unsupported time unit: " + unit);
+        }
     }
 
 

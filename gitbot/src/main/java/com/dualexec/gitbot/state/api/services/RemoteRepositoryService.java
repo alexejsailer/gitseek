@@ -1,6 +1,7 @@
 package com.dualexec.gitbot.state.api.services;
 
 import com.dualexec.gitbot.state.dto.Repository;
+import com.dualexec.gitbot.state.dto.TimeRange;
 
 import java.util.List;
 
@@ -12,6 +13,10 @@ import java.util.List;
  * - Retrieving repository records associated with a specific project.
  */
 public interface RemoteRepositoryService {
+
+    void updateFetchTime(String projectName, String repositoryName);
+
+    boolean isFetchTimeOlderThan(String projectName, String repositoryName, TimeRange range);
 
     /**
      * Checks if there are repositories for the given project whose updated_at field is either null or older than

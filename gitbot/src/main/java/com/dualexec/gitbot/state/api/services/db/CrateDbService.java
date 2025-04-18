@@ -14,5 +14,7 @@ public interface CrateDbService {
 
     List<Commit> getAllCommits();
 
+    List<Commit> getCommitsForTimeRangeAndProjects(TimeRange timeRange, List<String> projectNames);
+
     List<Commit> getCommitsForTimeRange(TimeRange timeRange);
 }
