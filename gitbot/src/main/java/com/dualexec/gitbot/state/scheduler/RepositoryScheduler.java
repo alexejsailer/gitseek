@@ -52,12 +52,12 @@ public class RepositoryScheduler {
     @Autowired
     private TaskExecutorService taskExecutorService;
 
-    @Scheduled(initialDelay = 1, fixedDelay = 60000)
+    @Scheduled(initialDelay = 1, fixedDelay = 600000)
     public void checkRepositories() {
         List<Future<?>> futures = new ArrayList<>();
         long startTime = System.currentTimeMillis();
         try {
-//            getCommitsMergeAndLLMThem();
+              getCommitsMergeAndLLMThem();
 //            updateAllRemoteRepositories();
 //            cloneAllRemoteRepositories();
             List<Repository> allRepos = repositoryService.getRepositories();
@@ -114,14 +114,17 @@ public class RepositoryScheduler {
     }
 
     private void getCommitsMergeAndLLMThem() {
-        List<Commit> commitsForTimeRange = crateDbService.getCommitsForTimeRange(TimeRange.LAST_7_DAYS);
-        Commit merge = CommitMerger.merge(commitsForTimeRange, TimeRange.LAST_7_DAYS);
-        String prompt = EnhancedStructuredCommitPromptBuilder.buildPrompt(merge);
-        String reult = llmService.generateText(prompt);
-        String json = CommitAnalysis.extractJson(reult);
-        CommitAnalysis commitAnalysis = CommitAnalysis.fromJson(json);
-        System.out.println(commitAnalysis.getIntention());
-        System.out.println(commitAnalysis.getCategories());
+        List<Commit> commitsForTimeRange = crateDbService.getCommitsForTimeRangeAndProjects(TimeRange.LAST_90_DAYS, List.of("gitbot"));
+        if (!commitsForTimeRange.isEmpty())
+        {
+            Commit merge = CommitMerger.merge(commitsForTimeRange, TimeRange.LAST_7_DAYS);
+            String prompt = EnhancedStructuredCommitPromptBuilder.buildPrompt(merge);
+            String reult = llmService.generateText(prompt);
+            String json = CommitAnalysis.extractJson(reult);
+            CommitAnalysis commitAnalysis = CommitAnalysis.fromJson(json);
+            System.out.println(commitAnalysis.getIntention());
+            System.out.println(commitAnalysis.getCategories());
+        }
     }
 
     private void updateAllRemoteRepositories() throws IOException {

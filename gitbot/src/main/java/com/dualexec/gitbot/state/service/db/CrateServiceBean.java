@@ -34,7 +34,7 @@ public class CrateServiceBean implements CrateDbService {
         StringBuilder sql = new StringBuilder();
         sql.append("SELECT hash, author, message, branch, time, formated_time, iso_formatted_date_time, ")
                 .append("       lines_added, lines_removed, project_name, stars, url, ")
-                .append("       diff_added_list, diff_removed_list, message_token_list, ")
+                .append("       diff_added_list, diff_removed_list, diff_topic_list, message_token_list, ")
                 .append("       files_added, files_modified, files_deleted ")
                 .append("FROM doc.commits ")
                 .append("WHERE iso_formatted_date_time >= CURRENT_TIMESTAMP - INTERVAL '")
@@ -79,6 +79,7 @@ public class CrateServiceBean implements CrateDbService {
                 commit.setUrl(rs.getString("url"));
                 commit.setDiffAddedList(mapList(rs.getArray("diff_added_list")));
                 commit.setDiffRemovedList(mapList(rs.getArray("diff_removed_list")));
+                commit.setDiffTopicList(mapList(rs.getArray("diff_topic_list")));
                 commit.setMessageTokenList(mapList(rs.getArray("message_token_list")));
                 commit.setFilesAdded(rs.getInt("files_added"));
                 commit.setFilesModified(rs.getInt("files_modified"));
