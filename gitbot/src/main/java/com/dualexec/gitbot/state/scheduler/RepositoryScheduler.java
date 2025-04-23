@@ -14,7 +14,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Future;
 
 @Component
 public class RepositoryScheduler {
@@ -47,8 +49,12 @@ public class RepositoryScheduler {
     private LlmService llmService;
 
 
-    @Scheduled(initialDelay = 1, fixedDelay = 60000000)
+    @Autowired
+    private TaskExecutorService taskExecutorService;
+
+    @Scheduled(initialDelay = 1, fixedDelay = 60000)
     public void checkRepositories() {
+        List<Future<?>> futures = new ArrayList<>();
         long startTime = System.currentTimeMillis();
         try {
 //            getCommitsMergeAndLLMThem();
@@ -58,41 +64,53 @@ public class RepositoryScheduler {
             logger.info("Found {} repositories to fetch.", allRepos.size());
             for (Repository repository : allRepos) {
                 if (remoteRepositoryService.isFetchTimeOlderThan(repository.getProjectName(), repository.getRepositoryName(), TimeRange.LAST_3_HOURS)) {
-                    String repositoryId = repository.getRepositoryName();
-                    long repoFetchStart = System.currentTimeMillis();
-                    repositoryService.fetch(repositoryId);
-
-                    List<Commit> commits = commitService.getCommits(repositoryId);
-
-                    if (commits != null && !commits.isEmpty()) {
-                        persistenceService.saveCommits(commits);
-
-        //                for (Commit commit : commits) {
-        //                    String prompt = EnhancedStructuredCommitPromptBuilder.buildPrompt(commit);
-        //                    String reult = llmService.generateText(prompt);
-        //                    String json = CommitAnalysis.extractJson(reult);
-        //                    CommitAnalysis commitAnalysis = CommitAnalysis.fromJson(json);
-        //                    System.out.println(commitAnalysis.getIntention());
-        //                    System.out.println(commitAnalysis.getCategories());
-        //                }
-                    }
-                    long repoFetchEnd = System.currentTimeMillis();
-                    logger.info("Fetched repository '{}'. Time spent: {} ms",
-                            repositoryId, (repoFetchEnd - repoFetchStart));
+                    futures.add(taskExecutorService.submitTask(() ->
+                    {
+                        fetchAndProcessAndStoreCommits(repository);
+                        remoteRepositoryService.updateFetchTime(repository.getProjectName(), repository.getRepositoryName());
+                    }, repository.getRepositoryName()));
                     try {
                         Thread.sleep(1000);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
-                    remoteRepositoryService.updateFetchTime(repository.getProjectName(), repository.getRepositoryName());
                 }
             }
         } catch (Exception e) {
             logger.error("Exception occurred while fetching repositories: {}", e.getMessage(), e);
         } finally {
+
+            for (Future<?> future : futures) {
+                try {
+                    future.get(); // blocks until the task is done
+                } catch (Exception e) {
+                    logger.error("Exception occurred while collection futures: {}", e.getMessage(), e);
+                }
+            }
             long endTime = System.currentTimeMillis();
             logger.info("Scheduled fetch completed in {} ms", (endTime - startTime));
         }
+    }
+
+    private void fetchAndProcessAndStoreCommits(Repository repository) {
+        String repositoryId = repository.getRepositoryName();
+        long repoFetchStart = System.currentTimeMillis();
+        repositoryService.fetch(repositoryId);
+        List<Commit> commits = commitService.getCommitsDaysAgo(repositoryId, 7);
+        if (commits != null && !commits.isEmpty()) {
+            persistenceService.saveCommits(commits);
+//                for (Commit commit : commits) {
+//                    String prompt = EnhancedStructuredCommitPromptBuilder.buildPrompt(commit);
+//                    String reult = llmService.generateText(prompt);
+//                    String json = CommitAnalysis.extractJson(reult);
+//                    CommitAnalysis commitAnalysis = CommitAnalysis.fromJson(json);
+//                    System.out.println(commitAnalysis.getIntention());
+//                    System.out.println(commitAnalysis.getCategories());
+//                }
+        }
+        long repoFetchEnd = System.currentTimeMillis();
+        logger.info("Fetched repository '{}'. Time spent: {} ms",
+                repositoryId, (repoFetchEnd - repoFetchStart));
     }
 
     private void getCommitsMergeAndLLMThem() {
