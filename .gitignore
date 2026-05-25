@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+*.iml
+.idea/
+.vscode/
+
+# Java / Maven
+target/
+*.log
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
